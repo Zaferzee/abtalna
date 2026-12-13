@@ -49,7 +49,9 @@ public class ContentController(AppDbContext db, ContentAuthoring authoring, Enti
             if (!await access.CanInAsync(Capability.ManageContent, c.OwnerEntityId)) return NotFound();
             preview = c.Status != ContentStatus.Published;
         }
-        ViewData["StarterCode"] = settings.Info(c.Id)?.Code;
+        var starterCode = settings.Info(c.Id)?.Code;
+        ViewData["StarterCode"] = starterCode;
+        ViewData["LearningMode"] = starterCode == "AWT-002";
         var uid = User.UserId();
         // Employees see the published assessments of this content; an administrator previewing unpublished content also sees the draft one.
         var related = await db.Assessments.AsNoTracking().Where(a => a.ContentId == id && a.Questions.Any() && (a.IsPublished || preview)).OrderBy(a => a.Id).ToListAsync();
