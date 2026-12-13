@@ -214,6 +214,16 @@ if (installPack || builder.Configuration.GetValue("Seed:StarterContentPack", fal
     if (installPack) { Console.WriteLine(r.Message); Environment.ExitCode = r.Ok ? 0 : 1; return; }
     if (!r.Ok) app.Logger.LogError("{Message}", r.Message);
 }
+// Explicit refresh of the five foundation lessons on an existing starter-pack installation.
+// Preserves assessments, questions, attempts/results, ownership, audience and publication state.
+//   dotnet CyberLms.Web.dll --upgrade-foundation-v2
+if (args.Contains("--upgrade-foundation-v2"))
+{
+    var r = await StarterContentPack.UpgradeFoundationV2Async(app.Services, app.Logger);
+    Console.WriteLine(r.Message);
+    Environment.ExitCode = r.Ok ? 0 : 1;
+    return;
+}
 // Development-only demonstration users and results for the starter pack (separate from the content; refused outside Development):
 //   dotnet CyberLms.Web.dll --seed-starter-demo
 if (args.Contains("--seed-starter-demo"))
