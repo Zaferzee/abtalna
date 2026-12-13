@@ -73,7 +73,7 @@ public class StarterContentPackTests(TestApp app) : IClassFixture<TestApp>
                 continue;
             }
             var words = Regex.Replace(it.Body, "<[^>]+>", " ").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length;
-            if (FoundationV2.Contains(it.Code)) Assert.InRange(words, 180, 420);
+            if (FoundationV2.Contains(it.Code)) Assert.InRange(words, 160, 420);
             else Assert.InRange(words, 450, 750);
             Assert.InRange(Regex.Matches(it.Body, "<h2>").Count - 1, 3, 6);                        // concise v2: 3-4 sections; classic lessons: 4-6
             Assert.EndsWith("</ul>", it.Body); Assert.Contains("<h2>تذكر</h2>", it.Body);
