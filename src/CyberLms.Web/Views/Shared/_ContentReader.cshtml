@@ -58,7 +58,9 @@
     </section>
 }
 
-@if (!suppressBody)\n{\n<div class="reader @(hasBody ? "" : "no-body")">
+@if (!suppressBody)
+{
+<div class="reader @(hasBody ? "" : "no-body")">
     <div class="stack" style="--gap:1.5rem">
     @if (hasBody || (videos.Count == 0 && pdfs.Count == 0))
     {
@@ -72,7 +74,10 @@
     <aside class="doc-aside">
         <nav class="panel toc" data-toc hidden aria-label="@L["On this page"]"><h2><i class="bi bi-list-ul"></i> @L["On this page"]</h2><ol></ol></nav>
     </aside>
-</div>\n}\n\n<div class="reader-after stack" style="--gap:1.75rem">
+</div>
+}
+
+<div class="reader-after stack" style="--gap:1.75rem">
     @if (videos.Count > 0)
     {
         var first = videos[0];
