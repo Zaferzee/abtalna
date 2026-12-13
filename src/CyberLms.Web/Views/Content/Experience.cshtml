@@ -1,0 +1,7 @@
+@model ContentDetailsVm
+@{
+    Layout = "_LayoutLab";
+    ViewData["Title"] = Model.Content.Title;
+    var experience = (string)ViewData["Experience"]!;
+}
+<partial name="Experiences/_@(char.ToUpperInvariant(experience[0]) + experience[1..])" model="Model" />

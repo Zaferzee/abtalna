@@ -197,7 +197,9 @@ public class StarterContentPackTests(TestApp app) : IClassFixture<TestApp>
         Assert.DoesNotContain($"/Content/Details/{codes["POL-001"]}\"", list);                  // policy templates stay draft
         Assert.Equal(HttpStatusCode.NotFound, (await emp.GetAsync($"/Content/Details/{codes["SPC-001"]}")).StatusCode);
 
-        var lesson = await emp.GetStringAsync($"/Content/Details/{codes["AWT-002"]}");
+        // AWT-002 opens as the interactive experience; its standard reader stays available with ?mode=text
+        Assert.Contains("data-wl ", await emp.GetStringAsync($"/Content/Details/{codes["AWT-002"]}"));
+        var lesson = await emp.GetStringAsync($"/Content/Details/{codes["AWT-002"]}?mode=text");
         Assert.Contains("التصيد والهندسة الاجتماعية", lesson);
         Assert.Contains("<img src=\"/img/starter-pack/phishing.svg\"", lesson);
         Assert.DoesNotContain("مرجع استرشادي", lesson); Assert.DoesNotContain("1-10-3-1", lesson);  // governance metadata stays on the admin side

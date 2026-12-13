@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 namespace CyberLms.Web.Controllers;
 
 [Authorize]
-public class ContentController(AppDbContext db, ContentAuthoring authoring, EntityAccess access) : AppController
+public class ContentController(AppDbContext db, ContentAuthoring authoring, EntityAccess access, SettingsService settings) : AppController
 {
     /// <summary>Published content targeted to the current user's entity. Everything employees reach goes through this.</summary>
     private async Task<IQueryable<Content>> Visible() =>
@@ -37,7 +37,7 @@ public class ContentController(AppDbContext db, ContentAuthoring authoring, Enti
     public async Task<IActionResult> Index(ContentType? type, string? q) => View(await Build(type, q, false));
     public async Task<IActionResult> Policies(string? q) => View("Index", await Build(null, q, true));
 
-    public async Task<IActionResult> Details(int id)
+    public async Task<IActionResult> Details(int id, string? mode = null)
     {
         var c = await db.Contents.AsNoTracking().Include(x => x.Attachments).FirstOrDefaultAsync(x => x.Id == id);
         var preview = false;
@@ -52,7 +52,7 @@ public class ContentController(AppDbContext db, ContentAuthoring authoring, Enti
         var uid = User.UserId();
         // Employees see the published assessments of this content; an administrator previewing unpublished content also sees the draft one.
         var related = await db.Assessments.AsNoTracking().Where(a => a.ContentId == id && a.Questions.Any() && (a.IsPublished || preview)).OrderBy(a => a.Id).ToListAsync();
-        return View(new ContentDetailsVm
+        var vm = new ContentDetailsVm
         {
             Content = c, Preview = preview, AckText = authoring.AckText(c),
             // An administrator previewing unpublished content cannot acknowledge it: the page behaves like the wizard's preview.
@@ -60,7 +60,16 @@ public class ContentController(AppDbContext db, ContentAuthoring authoring, Enti
             Reading = await db.ContentCompletions.AsNoTracking().FirstOrDefaultAsync(r => r.UserId == uid && r.ContentId == id && r.ContentVersion == c.Version),
             Ack = await db.UserAcknowledgments.AsNoTracking().FirstOrDefaultAsync(a => a.UserId == uid && a.ContentId == id && a.ContentVersion == c.Version),
             Related = await AssessmentQueries.ForUser(db, uid, related),
-        });
+        };
+        // Interactive learning experience (same content, assessment and reports); "?mode=text" keeps the standard reader.
+        var experience = InteractiveLessons.ExperienceFor(settings.Info(c.Id)?.Code);
+        if (experience != null && mode != "text")
+        {
+            ViewData["Experience"] = experience;
+            return View("Experience", vm);
+        }
+        ViewData["ExperienceAvailable"] = experience != null;
+        return View(vm);
     }
 
     [HttpPost]

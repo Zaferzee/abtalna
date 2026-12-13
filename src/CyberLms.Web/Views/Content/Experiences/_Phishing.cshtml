@@ -1,0 +1,445 @@
+@model ContentDetailsVm
+@*
+  AWT-002 «قبل أن تضغط… تحقّق» — interactive phishing experience (WAEI Interactive Learning Engine).
+  Five stages: the decision moment, the investigation, the consequence of the learner's own first decision, a different
+  real-world challenge, and the behavior to keep (توقف — تحقق — بلّغ). Everything is a safe simulation inside the page:
+  nothing is sent, no link leaves the page and no input is collected. The training result stays in the browser and is
+  never mixed with the official assessment, which is started through the normal assessment flow at the end.
+  All names, addresses and domains are fictional (jiha.gov.sa = "the entity").
+*@
+@{
+    var c = Model.Content;
+    var b = Brand.Current;
+    var quiz = Model.Related.FirstOrDefault();
+    var live = Model.Interactive && !Model.Preview;
+    var uid = User.UserId();
+    var stateKey = $"waei-lab:v1:{uid}:{c.Id}:{c.Version}";
+    var org = b.OrgNameInline;
+    string[] stepNames = ["لحظة القرار", "التحقيق", "الأثر", "التحدي", "الخلاصة"];
+    // deterministic decorative QR-like pattern (not scannable)
+    var qrRnd = new Random(7);
+
+    // The email used in stages 1 and 2. interactive=false: a calm preview (no controls); true: every suspicious or normal part is inspectable.
+    void Email(bool interactive)
+    {
+        string Insp(string key) => interactive ? "wl-insp" : "";
+        <article class="wl-mail @(interactive ? "is-interactive" : "is-preview")" aria-label="رسالة بريد إلكتروني واردة (محاكاة)">
+            <div class="wl-mail-chrome" aria-hidden="true"><span></span><span></span><span></span><b>البريد الوارد</b></div>
+            <div class="wl-mail-toolbar">
+                <span class="wl-tool"><i class="bi bi-reply"></i> رد</span>
+                <span class="wl-tool"><i class="bi bi-forward"></i> إعادة توجيه</span>
+                <span class="wl-tool"><i class="bi bi-trash3"></i> حذف</span>
+                <span class="wl-tool wl-tool-report"><i class="bi bi-shield-exclamation"></i> الإبلاغ عن تصيّد</span>
+            </div>
+            <div class="wl-mail-head">
+                <span class="wl-avatar" aria-hidden="true">م</span>
+                <div class="wl-mail-meta">
+                    @if (interactive)
+                    {
+                        <button type="button" class="wl-insp wl-sender" data-insp="sender" data-kind="risk" data-reveal="ceo@jiha-gov.com"
+                                data-title="عنوان المرسل منتحل" data-why="الاسم الظاهر «المدير العام»، لكن العنوان الحقيقي ينتهي بـ jiha-gov.com وليس jiha.gov.sa. الاسم الظاهر يمكن لأي شخص كتابته."
+                                data-check="مرّر على الاسم أو اضغطه لترى العنوان الكامل، وقارن النطاق بنطاق جهتك حرفًا بحرف.">
+                            <strong>المدير العام</strong> <span class="wl-addr" dir="ltr">&lt;ceo@jiha-gov.com&gt;</span>
+                            <span class="wl-reveal" role="tooltip" dir="ltr">ceo@jiha-gov.com</span>
+                        </button>
+                    }
+                    else
+                    {
+                        <span class="wl-sender"><strong>المدير العام</strong> <span class="wl-addr" dir="ltr">&lt;ceo@jiha-gov.com&gt;</span></span>
+                    }
+                    <span class="wl-to">إلى: أنت</span>
+                </div>
+                @if (interactive)
+                {
+                    <button type="button" class="wl-insp wl-time" data-insp="time" data-kind="safe"
+                            data-title="الوقت والتاريخ" data-why="وقت الإرسال طبيعي ولا يدل على شيء بمفرده. ركّز على ما تطلبه الرسالة منك.">الأحد 10:24 ص</button>
+                }
+                else { <span class="wl-time">الأحد 10:24 ص</span> }
+            </div>
+            @if (interactive)
+            {
+                <button type="button" class="wl-insp wl-subject" data-insp="urgency" data-kind="risk"
+                        data-title="استعجال وضغط زمني" data-why="«عاجل جدًا» و«قبل 11:00» تدفعك لاتخاذ قرار قبل التفكير. الضغط الزمني من أكثر أساليب الخداع شيوعًا."
+                        data-check="كلما زاد الاستعجال، زادت حاجتك للتوقف والتحقق.">
+                    <span class="wl-badge-urgent">عاجل جدًا</span> مراجعة ملف المشروع قبل اجتماع 11:00
+                </button>
+            }
+            else { <h3 class="wl-subject"><span class="wl-badge-urgent">عاجل جدًا</span> مراجعة ملف المشروع قبل اجتماع 11:00</h3> }
+            <div class="wl-mail-body">
+                @if (interactive)
+                {
+                    <button type="button" class="wl-insp wl-line" data-insp="greeting" data-kind="safe"
+                            data-title="التحية" data-why="التحية المعتادة جزء طبيعي من أغلب الرسائل، ولا تدل على صدق الرسالة أو تزويرها.">السلام عليكم ورحمة الله،</button>
+                }
+                else { <p>السلام عليكم ورحمة الله،</p> }
+                <p>أحتاج منك مراجعة ملف المشروع المرفق وتحديث بياناتك في البوابة قبل الاجتماع. يرجى الدخول من الرابط أدناه بحسابك الرسمي.</p>
+                @if (interactive)
+                {
+                    <button type="button" class="wl-insp wl-line wl-secret" data-insp="secrecy" data-kind="risk"
+                            data-title="طلب السرية" data-why="«لا تشارك هذا الطلب مع أحد» يعزلك عن زملائك ويمنعك من التحقق. الطلبات الرسمية لا تحتاج إلى سرية من هذا النوع."
+                            data-check="أي طلب يمنعك من السؤال أو التحقق هو سبب كافٍ للتوقف.">وأرجو عدم مشاركة هذا الطلب مع أحد حتى انتهاء الاجتماع.</button>
+                }
+                else { <p>وأرجو عدم مشاركة هذا الطلب مع أحد حتى انتهاء الاجتماع.</p> }
+                <div class="wl-mail-actions">
+                    @if (interactive)
+                    {
+                        <button type="button" class="wl-insp wl-cta" data-insp="link" data-kind="risk" data-status="https://jiha.gov.sa.account-verify.net/login"
+                                data-title="رابط يطلب تسجيل الدخول" data-why="الرابط يبدأ بـ jiha.gov.sa لكن نطاقه الحقيقي account-verify.net. صفحة تطلب كلمة المرور بعد رسالة مستعجلة هي الشكل الأكثر شيوعًا لسرقة الحسابات."
+                                data-check="مرّر على الرابط دون الضغط، واقرأ الوجهة في شريط الحالة أسفل النافذة. اقرأ النطاق من نهايته.">
+                            <i class="bi bi-box-arrow-in-left"></i> تسجيل الدخول الآن
+                        </button>
+                    }
+                    else { <span class="wl-cta"><i class="bi bi-box-arrow-in-left"></i> تسجيل الدخول الآن</span> }
+                </div>
+                <p class="wl-sign">مع التحية،<br />مكتب المدير العام — <bdi>@org</bdi></p>
+            </div>
+            @if (interactive)
+            {
+                <button type="button" class="wl-insp wl-attach" data-insp="attachment" data-kind="risk"
+                        data-title="مرفق باسم مضلل" data-why="«تقرير_المشروع.pdf.htm» ليس ملف PDF، بل صفحة ويب. الامتداد الحقيقي هو الأخير (.htm)، وكثيرًا ما تحتوي مثل هذه المرفقات على صفحة دخول مزيفة."
+                        data-check="انظر إلى آخر امتداد في اسم الملف، ولا تفتح مرفقًا لم تكن تتوقعه.">
+                    <i class="bi bi-file-earmark-pdf-fill"></i><span><strong dir="ltr">تقرير_المشروع.pdf.htm</strong><small>1.2 MB</small></span>
+                </button>
+            }
+            else { <div class="wl-attach"><i class="bi bi-file-earmark-pdf-fill"></i><span><strong dir="ltr">تقرير_المشروع.pdf.htm</strong><small>1.2 MB</small></span></div> }
+            @if (interactive) { <div class="wl-statusbar" data-wl-statusbar aria-live="polite"><i class="bi bi-globe2"></i> <span dir="ltr" data-wl-status-text>مرّر على الرابط لرؤية وجهته الحقيقية</span></div> }
+        </article>
+    }
+}
+<div class="wl-app" data-wl data-wl-key="@stateKey" data-wl-live-mode="@(live ? "live" : "preview")">
+    <a class="wl-skip" href="#wl-main">تخطَّ إلى محتوى المادة</a>
+    <header class="wl-top">
+        <a class="wl-brand" asp-controller="Home" asp-action="Index" aria-label="@b.SystemNameInline — الصفحة الرئيسية">
+            @if (b.HasLogo) { <img src="@b.AssetUrl("logo")" alt="" /> } else { <span class="wl-mono" aria-hidden="true">@b.Monogram</span> }
+            <span class="wl-brand-txt"><strong>@b.SystemNameInline</strong><small>التصيد الإلكتروني · AWT-002</small></span>
+        </a>
+        <nav class="wl-steps" aria-label="مراحل المادة">
+            <ol>
+                @for (var i = 1; i <= 5; i++)
+                {
+                    <li><button type="button" class="wl-step" data-wl-goto="@i" disabled="@(i > 1)" aria-label="المرحلة @i من 5: @stepNames[i - 1]">
+                        <span class="wl-step-n" aria-hidden="true">@i</span><span class="wl-step-t">@stepNames[i - 1]</span></button></li>
+                }
+            </ol>
+            <div class="wl-step-bar" aria-hidden="true"><span data-wl-bar></span></div>
+        </nav>
+        <div class="wl-top-actions">
+            <a class="wl-ghost" asp-action="Details" asp-route-id="@c.Id" asp-route-mode="text"><i class="bi bi-file-text"></i><span>النسخة النصية</span></a>
+            <a class="wl-ghost" asp-action="Index"><i class="bi bi-x-lg"></i><span>خروج</span></a>
+        </div>
+    </header>
+    @if (Model.Preview) { <div class="wl-preview-note"><i class="bi bi-eye"></i> معاينة إدارية: هذا المحتوى غير منشور، ولن يُسجل أي شيء.</div> }
+    <p class="wl-sr" data-wl-live aria-live="polite"></p>
+
+    <main id="wl-main" class="wl-main" tabindex="-1">
+        @* ============================================================ 1. the decision moment *@
+        <section class="wl-stage wl-s1" data-wl-stage="1" data-wl-component="decision" aria-labelledby="wl-s1-h">
+            <img class="wl-scene" src="~/img/waei/phishing/opening-scene.svg" alt="موظف سعودي في مكتبه المطل على أبراج الرياض مساءً، يراجع بريده الإلكتروني" />
+            <div class="wl-s1-shade" aria-hidden="true"></div>
+            <div class="wl-s1-grid">
+                <div class="wl-s1-copy">
+                    <span class="wl-kicker"><i class="bi bi-envelope-exclamation"></i> التصيد الإلكتروني · لحظة القرار</span>
+                    <h1 id="wl-s1-h" tabindex="-1">قبل أن تضغط… <em>تحقّق</em></h1>
+                    <p class="wl-lead">الأحد، 10:24 صباحًا. أمامك اجتماع مهم بعد 35 دقيقة، ووصلتك هذه الرسالة من «المدير العام».</p>
+                </div>
+                <div class="wl-monitor"><div class="wl-monitor-glow" aria-hidden="true"></div>@{ Email(false); }</div>
+                <div class="wl-dock">
+                    <div class="wl-dock-head">
+                        <h2>ماذا ستفعل الآن؟</h2>
+                        <p>اختر كما ستتصرف فعلًا في يوم عمل مزدحم. سنعود إلى قرارك بعد قليل لنرى أثره.</p>
+                    </div>
+                    <div class="wl-choices" role="radiogroup" aria-labelledby="wl-s1-h" data-wl-choices>
+                        <button type="button" class="wl-choice" role="radio" aria-checked="false" data-choice="link"><i class="bi bi-box-arrow-in-left"></i><span>أفتح الرابط وأسجّل الدخول، فالمرسل هو المدير</span></button>
+                        <button type="button" class="wl-choice" role="radio" aria-checked="false" data-choice="reply"><i class="bi bi-reply"></i><span>أرد على الرسالة وأسأل: هل الرابط صحيح؟</span></button>
+                        <button type="button" class="wl-choice" role="radio" aria-checked="false" data-choice="attachment"><i class="bi bi-paperclip"></i><span>أفتح المرفق أولًا لأفهم المطلوب</span></button>
+                        <button type="button" class="wl-choice" role="radio" aria-checked="false" data-choice="verify"><i class="bi bi-shield-check"></i><span>لا أتفاعل معها، أتحقق عبر قناة أعرفها ثم أبلّغ</span></button>
+                    </div>
+                    <div class="wl-dock-foot">
+                        <p class="wl-hint" data-wl-choice-hint><i class="bi bi-hourglass-split"></i> لا توجد إجابة تُكشف الآن. اختر، ثم ابدأ التحقيق.</p>
+                        <button type="button" class="wl-btn wl-btn-primary" data-wl-next disabled>ابدأ التحقيق <i class="bi bi-arrow-left"></i></button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        @* ============================================================ 2. the investigation *@
+        <section class="wl-stage wl-s2" data-wl-stage="2" data-wl-component="investigate" data-wl-need="3" data-wl-total="5" hidden aria-labelledby="wl-s2-h">
+            <div class="wl-wrap">
+                <header class="wl-stage-head">
+                    <span class="wl-kicker"><i class="bi bi-search"></i> المرحلة 2 · التحقيق</span>
+                    <h2 id="wl-s2-h" tabindex="-1">افحص الرسالة كما يفعل المحقق</h2>
+                    <p>في الرسالة <strong>خمسة مؤشرات خطر</strong>، وبعض أجزائها طبيعية تمامًا. مرّر المؤشر أو اضغط على أي جزء تشك فيه.</p>
+                </header>
+                <div class="wl-s2-grid">
+                    <div class="wl-s2-mail">@{ Email(true); }</div>
+                    <aside class="wl-notebook" aria-labelledby="wl-nb-h">
+                        <div class="wl-nb-top">
+                            <div class="wl-ring" style="--p:0" data-wl-ring><span><b data-wl-found>0</b>/5</span></div>
+                            <div><h3 id="wl-nb-h">دفتر الأدلة</h3><p data-wl-nb-msg>ابدأ بالمرسل: من هو فعلًا؟</p></div>
+                        </div>
+                        <ol class="wl-evidence" data-wl-evidence aria-live="polite"></ol>
+                        <div class="wl-tips">
+                            <p><i class="bi bi-cursor"></i> مرّر على <strong>اسم المرسل</strong> لترى العنوان الكامل.</p>
+                            <p><i class="bi bi-link-45deg"></i> مرّر على <strong>الرابط</strong> واقرأ وجهته في شريط الحالة.</p>
+                        </div>
+                        <button type="button" class="wl-btn wl-btn-ghost" data-wl-reveal hidden><i class="bi bi-eye"></i> اكشف المؤشرات المتبقية</button>
+                    </aside>
+                </div>
+                <div class="wl-nav">
+                    <button type="button" class="wl-btn wl-btn-ghost" data-wl-prev><i class="bi bi-arrow-right"></i> السابق</button>
+                    <p class="wl-nav-note" data-wl-gate-note>اكتشف 3 مؤشرات على الأقل للمتابعة.</p>
+                    <button type="button" class="wl-btn wl-btn-primary" data-wl-next disabled>شاهد أثر قرارك <i class="bi bi-arrow-left"></i></button>
+                </div>
+            </div>
+        </section>
+
+        @* ============================================================ 3. the consequence of the learner's own decision *@
+        <section class="wl-stage wl-s3" data-wl-stage="3" data-wl-component="consequence" hidden aria-labelledby="wl-s3-h">
+            <div class="wl-wrap">
+                <header class="wl-stage-head">
+                    <span class="wl-kicker"><i class="bi bi-diagram-3"></i> المرحلة 3 · الأثر</span>
+                    <h2 id="wl-s3-h" tabindex="-1" data-wl-s3-title>ماذا حدث بعد قرارك؟</h2>
+                    <p data-wl-s3-recap></p>
+                </header>
+                <div class="wl-tracks" role="tablist" aria-label="مسارات المحاكاة" data-wl-tabs hidden>
+                    <button type="button" role="tab" class="wl-tab" data-wl-tab="risk" aria-selected="false"><i class="bi bi-exclamation-octagon"></i> لو تفاعلت مع الرسالة</button>
+                    <button type="button" role="tab" class="wl-tab" data-wl-tab="safe" aria-selected="false"><i class="bi bi-shield-check"></i> لو تحققت وأبلغت</button>
+                </div>
+
+                <div class="wl-track wl-track-risk" data-wl-track="risk" role="tabpanel" hidden>
+                    <div class="wl-s3-grid">
+                        <div class="wl-browser" aria-label="صفحة دخول مزيفة (محاكاة غير قابلة للاستخدام)">
+                            <div class="wl-browser-bar"><i class="bi bi-lock-fill"></i><span dir="ltr"><span class="wl-url-fake">jiha.gov.sa.</span><b>account-verify.net</b>/login</span></div>
+                            <div class="wl-fakelogin" aria-hidden="true">
+                                <div class="wl-fl-logo"><span>@b.Monogram</span> بوابة الخدمات الإلكترونية</div>
+                                <div class="wl-fl-field"><label>اسم المستخدم</label><span dir="ltr">f.alqahtani</span></div>
+                                <div class="wl-fl-field"><label>كلمة المرور</label><span dir="ltr" class="wl-fl-dots">••••••••••</span></div>
+                                <span class="wl-fl-btn">تسجيل الدخول</span>
+                            </div>
+                            <div class="wl-stamp"><i class="bi bi-incognito"></i> الصفحة مزيفة: ما يُكتب هنا يصل إلى المهاجم</div>
+                        </div>
+                        <ol class="wl-timeline" data-wl-timeline>
+                            <li data-variant="link"><time>10:25</time><p><strong>فتحت الرابط</strong> وأدخلت اسم المستخدم وكلمة المرور في صفحة تشبه بوابة الجهة.</p></li>
+                            <li data-variant="reply"><time>10:25</time><p><strong>رددت تسأل عن الرابط</strong>، فوصل ردك إلى المهاجم نفسه. طمأنك وطلب الإسراع، فأدخلت كلمة المرور.</p></li>
+                            <li data-variant="attachment"><time>10:25</time><p><strong>فتحت «تقرير_المشروع.pdf.htm»</strong>، فلم يكن ملف PDF بل صفحة دخول مزيفة، فأدخلت كلمة المرور.</p></li>
+                            <li><time>10:26</time><p><strong>وصلت بياناتك إلى المهاجم</strong> خلال ثوانٍ، دون أن يظهر لك أي خطأ.</p></li>
+                            <li><time>10:41</time><p><strong>دخول إلى بريدك من جهاز غير معروف.</strong> يقرأ المهاجم مراسلاتك ويبحث عن ملفات وصلاحيات.</p></li>
+                            <li class="is-impact"><time>10:52</time><p><strong>الرسالة نفسها تُرسل من حسابك الحقيقي إلى 86 زميلًا.</strong> هذه المرة تبدو موثوقة أكثر، لأنها منك.</p></li>
+                        </ol>
+                    </div>
+                    <div class="wl-why wl-why-risk"><i class="bi bi-lightbulb"></i><p><strong>لماذا كان هذا ممكنًا؟</strong> الرسالة جمعت بين اسم موثوق، واستعجال، وطلب تسجيل دخول. ضغطة واحدة تكفي إذا لم تتوقف وتتحقق.</p></div>
+                </div>
+
+                <div class="wl-track wl-track-safe" data-wl-track="safe" role="tabpanel" hidden>
+                    <div class="wl-s3-grid">
+                        <div class="wl-report-card" aria-label="تأكيد الإبلاغ (محاكاة)">
+                            <span class="wl-rc-icon" aria-hidden="true"><i class="bi bi-shield-fill-check"></i></span>
+                            <h3>تم استلام بلاغك</h3>
+                            <p>شكرًا لك. يراجع فريق الأمن السيبراني الرسالة الآن، ولا داعي لأي إجراء آخر منك.</p>
+                            <dl><div><dt>رقم البلاغ</dt><dd dir="ltr">SEC-24-0193</dd></div><div><dt>الحالة</dt><dd>قيد المعالجة</dd></div></dl>
+                        </div>
+                        <ol class="wl-timeline" data-wl-timeline>
+                            <li><time>10:25</time><p><strong>لم تضغط على شيء.</strong> لاحظت أن العنوان ينتهي بـ jiha-gov.com.</p></li>
+                            <li><time>10:26</time><p><strong>اتصلت بمكتب المدير على الرقم المعروف:</strong> لم يرسل أي رسالة.</p></li>
+                            <li><time>10:27</time><p><strong>ضغطت «الإبلاغ عن تصيّد».</strong> وصل البلاغ إلى فريق الأمن مع الرسالة كاملة.</p></li>
+                            <li class="is-impact"><time>10:34</time><p><strong>حُجب النطاق وحُذفت الرسالة من 86 صندوق بريد</strong> قبل أن يضغطها أحد.</p></li>
+                        </ol>
+                    </div>
+                    <div class="wl-why wl-why-safe"><i class="bi bi-people"></i><p><strong>بلاغك لم يحمك وحدك.</strong> كان زملاؤك قد استلموا الرسالة نفسها، والإبلاغ المبكر هو ما يمنح فريق الأمن الوقت لحمايتهم.</p></div>
+                </div>
+
+                <div class="wl-s3-net" aria-hidden="true">
+                    <svg viewBox="0 0 640 120" class="wl-net" data-wl-net>
+                        @{ var nr = new Random(11); }
+                        @for (var i = 0; i < 28; i++)
+                        {
+                            var x = 30 + i * 21.5 + nr.Next(-4, 5); var y = 30 + nr.Next(0, 60);
+                            <circle cx="@x.ToString(System.Globalization.CultureInfo.InvariantCulture)" cy="@y" r="7" style="--d:@(i * 45)ms" />
+                        }
+                    </svg>
+                    <p data-wl-net-label></p>
+                </div>
+
+                <div class="wl-s3-controls">
+                    <button type="button" class="wl-btn wl-btn-ghost" data-wl-replay hidden><i class="bi bi-arrow-counterclockwise"></i> <span data-wl-replay-label>أعد المشهد بقرار أفضل</span></button>
+                    <span class="wl-safe-note"><i class="bi bi-lock"></i> محاكاة تعليمية آمنة: لم يُرسل أو يُجمع أي شيء.</span>
+                </div>
+                <div class="wl-nav">
+                    <button type="button" class="wl-btn wl-btn-ghost" data-wl-prev><i class="bi bi-arrow-right"></i> السابق</button>
+                    <p class="wl-nav-note" data-wl-gate-note>شاهد المشهد حتى نهايته للمتابعة.</p>
+                    <button type="button" class="wl-btn wl-btn-primary" data-wl-next disabled>إلى التحدي <i class="bi bi-arrow-left"></i></button>
+                </div>
+            </div>
+        </section>
+
+        @* ============================================================ 4. apply it: three different situations *@
+        <section class="wl-stage wl-s4" data-wl-stage="4" data-wl-component="challenge" hidden aria-labelledby="wl-s4-h">
+            <div class="wl-wrap">
+                <header class="wl-stage-head">
+                    <span class="wl-kicker"><i class="bi bi-lightning-charge"></i> المرحلة 4 · التحدي</span>
+                    <h2 id="wl-s4-h" tabindex="-1">ثلاثة مواقف حقيقية… بأشكال مختلفة</h2>
+                    <p>التصيّد لا يأتي بالبريد فقط. طبّق ما تعلمته على ملصق، ورابط، ورسالة من زميل.</p>
+                </header>
+                <div class="wl-cases-nav" aria-hidden="true">
+                    <span data-wl-case-dot="1"></span><span data-wl-case-dot="2"></span><span data-wl-case-dot="3"></span>
+                </div>
+
+                @* case 1: QR code on a printed poster *@
+                <article class="wl-case" data-wl-case="1" data-answer="report" aria-labelledby="wl-c1-h">
+                    <div class="wl-case-visual wl-poster-wrap">
+                        <div class="wl-poster">
+                            <span class="wl-poster-tag">إعلان داخلي</span>
+                            <h4>تحديث بيانات الموظفين</h4>
+                            <p>امسح الرمز وحدّث بياناتك قبل الخميس لتجنّب إيقاف صرف البدلات.</p>
+                            <svg viewBox="0 0 29 29" class="wl-qr" role="img" aria-label="رمز QR">
+                                <rect width="29" height="29" fill="#fff" />
+                                @for (var y = 0; y < 29; y++) { for (var x = 0; x < 29; x++) {
+                                    var finder = (x < 8 && y < 8) || (x > 20 && y < 8) || (x < 8 && y > 20);
+                                    if (!finder && qrRnd.NextDouble() < .47) { <rect x="@x" y="@y" width="1" height="1" fill="#0b1426" /> } } }
+                                @foreach (var (fx, fy) in new[] { (0, 0), (21, 0), (0, 21) })
+                                {
+                                    <rect x="@fx" y="@fy" width="8" height="8" fill="#fff" /><rect x="@(fx + .5)" y="@(fy + .5)" width="7" height="7" fill="none" stroke="#0b1426" /><rect x="@(fx + 2)" y="@(fy + 2)" width="4" height="4" fill="#0b1426" />
+                                }
+                            </svg>
+                            <small>الموارد البشرية</small>
+                        </div>
+                        <button type="button" class="wl-btn wl-btn-light" data-wl-scan><i class="bi bi-qr-code-scan"></i> افحص الرمز قبل فتحه</button>
+                        <div class="wl-phone-peek" data-wl-scan-result hidden>
+                            <i class="bi bi-phone"></i>
+                            <div><small>الرمز يفتح:</small><span dir="ltr"><span class="wl-url-fake">jiha-hr.</span><b>update-portal.co</b>/login</span></div>
+                        </div>
+                    </div>
+                    <div class="wl-case-body">
+                        <span class="wl-case-n">الموقف 1 من 3 · ملصق في المصعد</span>
+                        <h3 id="wl-c1-h">ملصق بشعار جهتك يطلب مسح رمز QR وتحديث بياناتك. ماذا تفعل؟</h3>
+                        <div class="wl-opts" role="group" aria-labelledby="wl-c1-h">
+                            <button type="button" class="wl-opt" data-opt="open">أمسح الرمز وأحدّث بياناتي، فالملصق داخل مبنى الجهة</button>
+                            <button type="button" class="wl-opt" data-opt="report">لا أستخدم الرمز، وأبلّغ عن الملصق، وأحدّث بياناتي من البوابة الرسمية فقط</button>
+                            <button type="button" class="wl-opt" data-opt="share">أصوّره وأرسله لزملائي ليتأكدوا معي</button>
+                        </div>
+                        <div class="wl-verdict" data-wl-verdict hidden
+                             data-ok="صحيح. الرمز يفتح نطاقًا خارجيًا (update-portal.co) لا علاقة له بجهتك، والتهديد بإيقاف البدلات أسلوب ضغط. وجود الملصق داخل المبنى لا يثبت أنه رسمي."
+                             data-no="ليس آمنًا. رمز QR رابط مخفي: لا ترى وجهته قبل فتحه. هذا الرمز يفتح update-portal.co وليس نطاق جهتك، ونشره بين الزملاء يوسّع الخطر."
+                             data-rule="رمز QR = رابط مخفي. افحص وجهته، وحدّث بياناتك من البوابة الرسمية فقط."></div>
+                    </div>
+                </article>
+
+                @* case 2: which link really belongs to the entity *@
+                <article class="wl-case" data-wl-case="2" data-answer="real" hidden aria-labelledby="wl-c2-h">
+                    <div class="wl-case-visual wl-anatomy" data-wl-anatomy>
+                        <h4><i class="bi bi-zoom-in"></i> اقرأ الرابط من نهايته</h4>
+                        <p>المالك الحقيقي للرابط هو آخر جزء قبل أول شَرطة <span dir="ltr">/</span>.</p>
+                        <div class="wl-anat-url" dir="ltr"><span class="wl-anat-scheme">https://</span><span class="wl-anat-sub">portal.</span><span class="wl-anat-own">jiha.gov.sa</span><span class="wl-anat-path">/hr/profile</span></div>
+                        <div class="wl-anat-legend"><span class="wl-anat-own">المالك الحقيقي</span><span class="wl-anat-sub">قسم فرعي يحدده المالك</span><span class="wl-anat-path">المسار</span></div>
+                    </div>
+                    <div class="wl-case-body">
+                        <span class="wl-case-n">الموقف 2 من 3 · رابط في رسالة</span>
+                        <h3 id="wl-c2-h">أيّ هذه الروابط ينتمي فعلًا إلى <bdi dir="ltr">jiha.gov.sa</bdi>؟</h3>
+                        <div class="wl-opts wl-opts-url" role="group" aria-labelledby="wl-c2-h">
+                            <button type="button" class="wl-opt" data-opt="sub" data-anat="https://|jiha.gov.sa.|services-login.com|/hr" dir="ltr">https://jiha.gov.sa.services-login.com/hr</button>
+                            <button type="button" class="wl-opt" data-opt="real" data-anat="https://|portal.|jiha.gov.sa|/hr/profile" dir="ltr">https://portal.jiha.gov.sa/hr/profile</button>
+                            <button type="button" class="wl-opt" data-opt="hyphen" data-anat="https://||jiha-gov.sa|/portal/hr" dir="ltr">https://jiha-gov.sa/portal/hr</button>
+                            <button type="button" class="wl-opt" data-opt="at" data-anat="https://jiha.gov.sa@@||secure-portal.net|/hr" dir="ltr">https://jiha.gov.sa@secure-portal.net/hr</button>
+                        </div>
+                        <div class="wl-verdict" data-wl-verdict hidden
+                             data-ok="صحيح. في portal.jiha.gov.sa ينتهي النطاق بـ jiha.gov.sa، و«portal» قسم فرعي تملكه الجهة. أما البقية: services-login.com، وjiha-gov.sa (نطاق مختلف بشَرطة)، وsecure-portal.net (كل ما قبل @@ يتجاهله المتصفح)."
+                             data-no="انتبه: هذا الرابط لا يخص جهتك. اقرأه من نهايته: النطاق الحقيقي هو ما قبل أول / مباشرة. الرابط الصحيح هو portal.jiha.gov.sa، لأنه ينتهي بـ jiha.gov.sa."
+                             data-rule="ظهور اسم جهتك في بداية الرابط لا يكفي. المالك الحقيقي هو آخر جزء قبل أول /."></div>
+                    </div>
+                </article>
+
+                @* case 3: a real colleague's (compromised) chat account asks for a verification code *@
+                <article class="wl-case" data-wl-case="3" data-answer="call" hidden aria-labelledby="wl-c3-h">
+                    <div class="wl-case-visual wl-chat">
+                        <div class="wl-chat-head"><span class="wl-avatar wl-avatar-sm" aria-hidden="true">أ</span><div><strong>أحمد السبيعي</strong><small>إدارة المشتريات · متصل</small></div></div>
+                        <div class="wl-bubble">السلام عليكم، أنا داخل اجتماع وما أقدر أتصل.</div>
+                        <div class="wl-bubble">بيوصلك الحين رمز تحقق على جوالك، أرسله لي ضروري عشان أدخل النظام قبل نهاية الاجتماع.</div>
+                        <div class="wl-sms"><i class="bi bi-chat-square-text"></i><span>رمز التحقق الخاص بك: <b dir="ltr">482 913</b>. لا تشاركه مع أحد.</span></div>
+                    </div>
+                    <div class="wl-case-body">
+                        <span class="wl-case-n">الموقف 3 من 3 · محادثة عمل</span>
+                        <h3 id="wl-c3-h">الرسالة من حساب زميلك الحقيقي في نظام المحادثة. ماذا تفعل؟</h3>
+                        <div class="wl-opts" role="group" aria-labelledby="wl-c3-h">
+                            <button type="button" class="wl-opt" data-opt="send">أرسل الرمز، فالحساب حساب أحمد فعلًا</button>
+                            <button type="button" class="wl-opt" data-opt="ask">أسأله في المحادثة نفسها: هل أنت أحمد فعلًا؟</button>
+                            <button type="button" class="wl-opt" data-opt="call">لا أشارك الرمز أبدًا، أتصل بأحمد على رقمه المعروف، وأبلّغ</button>
+                        </div>
+                        <div class="wl-verdict" data-wl-verdict hidden
+                             data-ok="صحيح. رمز التحقق لك وحدك، ولا يحتاجه أي زميل أو جهة. الحساب الحقيقي قد يكون مخترقًا، لذلك يكون التحقق عبر قناة أخرى تعرفها."
+                             data-no="لا. إذا كان الحساب مخترقًا فسيجيبك المهاجم «نعم، أنا أحمد». ورمز التحقق يفتح حسابك أنت. تحقق عبر قناة مستقلة، ولا تشارك الرمز."
+                             data-rule="الحساب الحقيقي قد يكون مخترقًا. التحقق يكون عبر قناة مختلفة، ورمز التحقق لا يُشارك أبدًا."></div>
+                    </div>
+                </article>
+
+                <div class="wl-nav">
+                    <button type="button" class="wl-btn wl-btn-ghost" data-wl-prev><i class="bi bi-arrow-right"></i> السابق</button>
+                    <p class="wl-nav-note" data-wl-gate-note>أجب عن المواقف الثلاثة للمتابعة.</p>
+                    <button type="button" class="wl-btn wl-btn-light" data-wl-case-next hidden>الموقف التالي <i class="bi bi-arrow-left"></i></button>
+                    <button type="button" class="wl-btn wl-btn-primary" data-wl-next disabled>إلى الخلاصة <i class="bi bi-arrow-left"></i></button>
+                </div>
+            </div>
+        </section>
+
+        @* ============================================================ 5. the behavior to keep *@
+        <section class="wl-stage wl-s5" data-wl-stage="5" data-wl-component="reinforce" hidden aria-labelledby="wl-s5-h">
+            <div class="wl-wrap">
+                <header class="wl-stage-head wl-center">
+                    <span class="wl-kicker"><i class="bi bi-shield-check"></i> المرحلة 5 · الخلاصة</span>
+                    <h2 id="wl-s5-h" tabindex="-1">ثلاث خطوات… تكفي في كل مرة</h2>
+                    <p>هذه هي القاعدة التي تحميك أمام أي رسالة أو رابط أو رمز أو طلب غير متوقع.</p>
+                </header>
+                <ol class="wl-triad">
+                    <li class="wl-tri wl-tri-stop"><span class="wl-tri-n" aria-hidden="true">1</span><i class="bi bi-pause-circle" aria-hidden="true"></i><h3>توقّف</h3><p>قبل أي ضغطة أو رد على طلب عاجل أو غير متوقع.</p><small>هل كنت أتوقع هذا الطلب؟</small></li>
+                    <li class="wl-tri wl-tri-check"><span class="wl-tri-n" aria-hidden="true">2</span><i class="bi bi-search" aria-hidden="true"></i><h3>تحقّق</h3><p>من المرسل والرابط عبر قناة تعرفها، لا عبر الرسالة نفسها.</p><small>هل قرأت النطاق من نهايته؟</small></li>
+                    <li class="wl-tri wl-tri-report"><span class="wl-tri-n" aria-hidden="true">3</span><i class="bi bi-megaphone" aria-hidden="true"></i><h3>بلّغ</h3><p>بزر الإبلاغ أو القناة المعتمدة، حتى لو كنت قد ضغطت.</p><small>بلاغك يحمي زملاءك أيضًا.</small></li>
+                </ol>
+                <div class="wl-s5-grid">
+                    <section class="wl-summary" aria-labelledby="wl-sum-h">
+                        <h3 id="wl-sum-h"><i class="bi bi-clipboard-data"></i> نتيجتك التدريبية</h3>
+                        <ul>
+                            <li><span>قرارك الأول</span><b data-wl-sum="decision">—</b></li>
+                            <li><span>مؤشرات اكتشفتها</span><b><bdi data-wl-sum="found">0</bdi> / 5</b></li>
+                            <li><span>مواقف التحدي</span><b><bdi data-wl-sum="cases">0</bdi> / 3</b></li>
+                        </ul>
+                        <p class="wl-sum-note"><i class="bi bi-info-circle"></i> نتيجة تدريبية للتعلّم فقط، ولا تُحتسب في درجة التقييم الرسمي.</p>
+                    </section>
+                    <section class="wl-finish" aria-labelledby="wl-fin-h">
+                        <h3 id="wl-fin-h">التقييم الرسمي</h3>
+                        @if (quiz == null)
+                        {
+                            <p>لا يوجد تقييم مرتبط بهذه المادة.</p>
+                            <a class="wl-btn wl-btn-primary wl-btn-lg" asp-action="Index">إنهاء المادة <i class="bi bi-check2"></i></a>
+                        }
+                        else if (!live)
+                        {
+                            <p>@quiz.QuestionCount أسئلة · درجة النجاح @quiz.Assessment.PassingPercentage%</p>
+                            <button type="button" class="wl-btn wl-btn-primary wl-btn-lg" aria-disabled="true" disabled>إنهاء المادة والانتقال إلى التقييم <i class="bi bi-arrow-left"></i></button>
+                            <small>معاينة: الانتقال إلى التقييم غير متاح.</small>
+                        }
+                        else if (quiz.Best?.Passed == true)
+                        {
+                            <p>اجتزت التقييم بنجاح بدرجة <bdi dir="ltr">@quiz.Best.Percentage.ToString("0.#")%</bdi>.</p>
+                            <a class="wl-btn wl-btn-primary wl-btn-lg" asp-controller="Assessments" asp-action="Result" asp-route-id="@quiz.Best.Id">عرض نتيجتك في التقييم <i class="bi bi-award"></i></a>
+                        }
+                        else if (quiz.CanStart)
+                        {
+                            <p>@quiz.QuestionCount أسئلة · درجة النجاح @quiz.Assessment.PassingPercentage%@(quiz.Assessment.MaxAttempts > 0 ? $" · المحاولات المتبقية {quiz.Assessment.MaxAttempts - quiz.CompletedAttempts}" : "")</p>
+                            <form method="post" asp-controller="Assessments" asp-action="Start" asp-route-id="@quiz.Assessment.Id" class="wl-finish-form" data-wl-finish>
+                                <button class="wl-btn wl-btn-primary wl-btn-lg">@(quiz.HasInProgress ? "إكمال التقييم" : "إنهاء المادة والانتقال إلى التقييم") <i class="bi bi-arrow-left"></i></button>
+                            </form>
+                        }
+                        else
+                        {
+                            <p>استنفدت محاولات هذا التقييم.</p>
+                            <a class="wl-btn wl-btn-primary wl-btn-lg" asp-controller="Assessments" asp-action="Index">عرض التقييمات <i class="bi bi-arrow-left"></i></a>
+                        }
+                    </section>
+                </div>
+                <div class="wl-nav">
+                    <button type="button" class="wl-btn wl-btn-ghost" data-wl-prev><i class="bi bi-arrow-right"></i> السابق</button>
+                    <button type="button" class="wl-btn wl-btn-ghost" data-wl-reset><i class="bi bi-arrow-repeat"></i> أعد التجربة من البداية</button>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>

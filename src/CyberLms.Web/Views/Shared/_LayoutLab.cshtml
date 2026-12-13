@@ -1,0 +1,21 @@
+@* Immersive layout for interactive learning experiences (WAEI Interactive Learning Engine): full screen, no application shell.
+   Same authentication, branding (theme.css), fonts and icons as the rest of the portal; no external resources, no inline script. *@
+@{ var b = Brand.Current; }
+<!DOCTYPE html>
+<html lang="@L.Lang" dir="@L.Dir">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <title>@(ViewData["Title"] != null ? ViewData["Title"] + " - " : "")@b.SystemNameInline</title>
+    @if (b.HasFavicon) { <link rel="icon" href="@b.AssetUrl("favicon")" /> }
+    <link rel="stylesheet" href="~/lib/icons/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/fonts.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/branding/theme.css?v=@b.Version" />
+    <link rel="stylesheet" href="~/css/waei-lab.css" asp-append-version="true" />
+</head>
+<body class="wl-body">
+@RenderBody()
+<script src="~/js/waei-lab.js" asp-append-version="true"></script>
+</body>
+</html>

@@ -1,0 +1,150 @@
+using System.Net;
+using CyberLms.Web.Domain;
+using CyberLms.Web.Services;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
+using static CyberLms.Tests.HttpExt;
+
+namespace CyberLms.Tests;
+
+/// <summary>
+/// WAEI interactive experience for AWT-002: the same content item (id, audience, assessment, reports) rendered as an interactive
+/// lesson; the standard reader stays available with ?mode=text; viewing records nothing; the lesson's final button starts the
+/// official assessment through the normal flow, and the training result never reaches the server.
+/// </summary>
+public class InteractiveLessonTests(TestApp app) : IClassFixture<TestApp>
+{
+    private const string NewAdminPass = "Admin#NewPass99";
+    private const string UserPass = "Employee#Pass123";
+    private static readonly SemaphoreSlim Gate = new(1, 1);
+
+    private async Task<HttpClient> LoginAsync(string user, string pass, string? newPass = null)
+    {
+        var c = app.NewClient();
+        (await c.PostForm("/Account/Login", "/Account/Login", [F("Username", user), F("Password", pass)])).EnsureRedirect();
+        var home = await c.GetAsync("/");
+        if (home.StatusCode == HttpStatusCode.Redirect && home.Headers.Location!.ToString().Contains("ChangePassword"))
+            (await c.PostForm("/Account/ChangePassword", "/Account/ChangePassword", [F("Current", pass), F("New", newPass!), F("Confirm", newPass!)])).EnsureRedirect();
+        return c;
+    }
+
+    private async Task<HttpClient> AdminAsync()
+    {
+        try { return await LoginAsync("admin", NewAdminPass, NewAdminPass); } catch (Exception) { }
+        return await LoginAsync("admin", TestApp.AdminPass, NewAdminPass);
+    }
+
+    private async Task<(int Phishing, int Other, int AssessmentId)> Pack()
+    {
+        await Gate.WaitAsync();
+        try { await StarterContentPack.InstallAsync(app.Services, NullLogger.Instance); }
+        finally { Gate.Release(); }
+        return await app.Db(async d =>
+        {
+            var rows = await d.SystemSettings.Where(s => s.Key.StartsWith(StarterContentPack.ItemPrefix)).ToListAsync();
+            int Id(string code) => int.Parse(rows.Single(r => r.Value!.Contains($"\"Code\":\"{code}\"")).Key[StarterContentPack.ItemPrefix.Length..]);
+            var phishing = Id("AWT-002");
+            return (phishing, Id("AWT-003"), await d.Assessments.Where(a => a.ContentId == phishing).Select(a => a.Id).SingleAsync());
+        });
+    }
+
+    private async Task<(HttpClient Client, int UserId)> Employee()
+    {
+        var admin = await AdminAsync();
+        var name = "lab." + Guid.NewGuid().ToString("N")[..8];
+        (await admin.PostForm("/Admin/Users/Create", "/Admin/Users/Create", [F("Username", name), F("DisplayName", "موظف " + name), F("AuthSource", "Local"), F("Password", UserPass), F("IsActive", "true")])).EnsureRedirect();
+        var c = await LoginAsync(name, UserPass, "Lab#NewPass123");
+        return (c, await app.Db(d => d.Users.Where(u => u.Username == name).Select(u => u.Id).SingleAsync()));
+    }
+
+    [Fact]
+    public void Only_the_phishing_item_has_an_interactive_experience()
+    {
+        Assert.Equal("phishing", InteractiveLessons.ExperienceFor("AWT-002"));
+        Assert.Null(InteractiveLessons.ExperienceFor("AWT-003"));
+        Assert.Null(InteractiveLessons.ExperienceFor(null));
+    }
+
+    [Fact]
+    public async Task The_phishing_item_renders_the_experience_and_text_mode_keeps_the_standard_reader()
+    {
+        var (phishing, other, asm) = await Pack();
+        var (emp, uid) = await Employee();
+
+        var page = await emp.GetStringAsync($"/Content/Details/{phishing}");
+        Assert.Contains("data-wl ", page);
+        foreach (var n in Enumerable.Range(1, 5)) Assert.Contains($"data-wl-stage=\"{n}\"", page);
+        Assert.Contains("/img/waei/phishing/opening-scene.svg", page);
+        Assert.Contains("/js/waei-lab.js", page);
+        Assert.Contains($"action=\"/Assessments/Start/{asm}\"", page);                 // the official assessment, normal flow
+        Assert.Contains("إنهاء المادة والانتقال إلى التقييم", page);
+        Assert.Contains($"waei-lab:v1:{uid}:{phishing}:", page);                        // training progress is per user + content version
+        Assert.DoesNotContain("<script>", page);                                         // CSP: no inline script
+        Assert.DoesNotMatch("(src|href)=\"(https?:)?//", page);                          // no external resource (on-premises)
+        Assert.DoesNotContain("data-q-submit", page);                                    // the assessment is not embedded in the lesson
+
+        var text = await emp.GetStringAsync($"/Content/Details/{phishing}?mode=text");
+        Assert.DoesNotContain("data-wl ", text);
+        Assert.Contains("doc-body", text);
+        Assert.Contains($"/Assessments/Start/{asm}", text);
+
+        var std = await emp.GetStringAsync($"/Content/Details/{other}");                // other items are unchanged
+        Assert.DoesNotContain("data-wl ", std);
+        Assert.Contains("doc-body", std);
+
+        // viewing the lesson records nothing
+        Assert.Equal(0, await app.Db(d => d.AssessmentAttempts.CountAsync(a => a.UserId == uid)));
+        Assert.Equal(0, await app.Db(d => d.ContentCompletions.CountAsync(a => a.UserId == uid)));
+        Assert.Equal(0, await app.Db(d => d.UserAcknowledgments.CountAsync(a => a.UserId == uid)));
+    }
+
+    [Fact]
+    public async Task The_final_button_starts_the_official_assessment_and_reflects_its_result()
+    {
+        var (phishing, _, asm) = await Pack();
+        var (emp, uid) = await Employee();
+
+        var start = await emp.PostForm($"/Content/Details/{phishing}", $"/Assessments/Start/{asm}", []);
+        Assert.Equal(HttpStatusCode.Redirect, start.StatusCode);
+        var take = start.Headers.Location!.ToString();
+        Assert.Contains("/Assessments/Take/", take);
+        Assert.Contains("data-q-submit", await emp.GetStringAsync(take));
+        Assert.Contains("إكمال التقييم", await emp.GetStringAsync($"/Content/Details/{phishing}"));   // in progress: continue
+
+        // pass it: the lesson now links to the result instead of starting again
+        var attemptId = int.Parse(take.Split('/').Last());
+        var qs = await app.Db(d => d.Questions.Include(q => q.Options).Where(q => q.AssessmentId == asm).ToListAsync());
+        (await emp.PostForm(take, $"/Assessments/Submit/{attemptId}", qs.Select(q => F($"q_{q.Id}", q.Options.Single(o => o.IsCorrect).Id.ToString())).ToList())).EnsureRedirect();
+        var done = await app.Db(d => d.AssessmentAttempts.SingleAsync(a => a.Id == attemptId));
+        Assert.True(done.Passed); Assert.Equal(100m, done.Percentage);
+        var after = await emp.GetStringAsync($"/Content/Details/{phishing}");
+        Assert.Contains("عرض نتيجتك في التقييم", after);
+        Assert.Contains($"/Assessments/Result/{attemptId}", after);
+        Assert.DoesNotContain($"action=\"/Assessments/Start/{asm}\"", after);
+
+        // the result is in the normal report
+        var admin = await AdminAsync();
+        Assert.Contains("lab.", await admin.GetStringAsync($"/Admin/Reports/Assessments?assessmentId={asm}&status=Passed"));
+    }
+
+    [Fact]
+    public async Task An_unpublished_item_is_a_preview_for_administrators_and_hidden_from_employees()
+    {
+        var (phishing, _, asm) = await Pack();
+        var admin = await AdminAsync();
+        var (emp, _) = await Employee();
+        await app.Db(async d => { await d.Contents.Where(c => c.Id == phishing).ExecuteUpdateAsync(u => u.SetProperty(c => c.Status, ContentStatus.Draft)); return 0; });
+        try
+        {
+            var preview = await admin.GetStringAsync($"/Content/Details/{phishing}");
+            Assert.Contains("data-wl-live-mode=\"preview\"", preview);
+            Assert.Contains("معاينة إدارية", preview);
+            Assert.DoesNotContain($"action=\"/Assessments/Start/{asm}\"", preview);   // no attempt can be started from a preview
+            Assert.Equal(HttpStatusCode.NotFound, (await emp.GetAsync($"/Content/Details/{phishing}")).StatusCode);
+        }
+        finally
+        {
+            await app.Db(async d => { await d.Contents.Where(c => c.Id == phishing).ExecuteUpdateAsync(u => u.SetProperty(c => c.Status, ContentStatus.Published)); return 0; });
+        }
+    }
+}
