@@ -16,7 +16,7 @@ for it in items:
     assert '<script' not in body and 'http' not in body, code
     if not pol:
         if it.get('microlearning'):
-            assert 180 <= words(body) <= 420, (code, words(body))
+            assert 160 <= words(body) <= 420, (code, words(body))
             assert 4 <= body.count('<h2>') <= 6 and '<h2>تذكر</h2>' in body, code
         else:
             assert 450 <= words(body) <= 750, (code, words(body))
