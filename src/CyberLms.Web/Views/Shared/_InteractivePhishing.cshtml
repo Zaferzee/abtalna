@@ -1,0 +1,151 @@
+@model ContentDetailsVm
+@{
+    var c = Model.Content;
+}
+<section class="waei-interactive" data-waei-interactive data-content-id="@c.Id" aria-labelledby="wi-title">
+    <div class="wi-topbar">
+        <div class="wi-brand">
+            <span class="wi-brand-mark"><i class="bi bi-shield-check"></i></span>
+            <div><strong>واعي</strong><small>تجربة توعوية تفاعلية</small></div>
+        </div>
+        <div class="wi-progress-wrap" aria-label="تقدم الدرس">
+            <div class="wi-progress-label"><span data-wi-step-label>الموقف</span><bdi dir="ltr"><span data-wi-step-num>1</span>/5</bdi></div>
+            <div class="wi-progress"><span data-wi-progress></span></div>
+        </div>
+        <div class="wi-time"><i class="bi bi-clock"></i><span>4 دقائق</span></div>
+    </div>
+
+    <div class="wi-stage is-active" data-wi-stage="1">
+        <div class="wi-grid wi-hero-grid">
+            <div class="wi-visual-card">
+                <img src="/img/starter-pack/phishing.svg" alt="موظف سعودي يراجع رسالة بريد مشبوهة" class="wi-scene" />
+                <div class="wi-mail-window">
+                    <div class="wi-mail-toolbar"><span></span><span></span><span></span><b>البريد الوارد</b></div>
+                    <div class="wi-mail-head">
+                        <div><strong>من: المدير العام</strong><small dir="ltr">ceo@org-g0v.sa</small></div>
+                        <span class="wi-avatar">م</span>
+                    </div>
+                    <div class="wi-mail-subject">عاجل — مراجعة الملف قبل الاجتماع</div>
+                    <div class="wi-mail-body">
+                        <p>السلام عليكم،</p>
+                        <p>أحتاج مراجعة الملف المرفق وتحديث البيانات قبل الاجتماع اليوم. يرجى تسجيل الدخول من الرابط التالي فورًا.</p>
+                        <button type="button" class="wi-fake-link" tabindex="-1">تسجيل الدخول الآن</button>
+                        <small dir="ltr">https://login.org-gov.secure-check.example</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="wi-panel">
+                <span class="wi-kicker"><i class="bi bi-envelope-exclamation"></i> التصيد الإلكتروني</span>
+                <h1 id="wi-title">قبل أن تضغط… تحقّق</h1>
+                <p class="wi-lead">رسالة تبدو رسمية ومن شخص تعرفه، وتطلب منك إجراءً عاجلًا. ما أول تصرف تقوم به؟</p>
+
+                <div class="wi-options" data-wi-choice-group="scene">
+                    <button type="button" class="wi-option" data-wi-choice="wrong">
+                        <span class="wi-option-icon"><i class="bi bi-box-arrow-up-left"></i></span>
+                        <span><strong>أضغط على الرابط وأسجل الدخول</strong><small>لإنجاز الطلب بسرعة</small></span>
+                    </button>
+                    <button type="button" class="wi-option" data-wi-choice="correct">
+                        <span class="wi-option-icon"><i class="bi bi-search"></i></span>
+                        <span><strong>أتحقق من الرسالة والرابط أولًا</strong><small>قبل فتح أي رابط أو مشاركة بيانات</small></span>
+                    </button>
+                    <button type="button" class="wi-option" data-wi-choice="wrong">
+                        <span class="wi-option-icon"><i class="bi bi-reply"></i></span>
+                        <span><strong>أرد على الرسالة وأسأل المرسل</strong><small>من داخل الرسالة نفسها</small></span>
+                    </button>
+                </div>
+                <div class="wi-feedback" data-wi-feedback hidden></div>
+                <button type="button" class="btn btn-primary btn-lg wi-next" data-wi-next disabled>متابعة <i class="bi bi-arrow-left"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <div class="wi-stage" data-wi-stage="2" hidden>
+        <div class="wi-stage-head">
+            <div><span class="wi-kicker"><i class="bi bi-crosshair"></i> اكتشف المؤشرات</span><h2>اضغط على 3 علامات مشبوهة</h2><p>لا تبحث عن “شكل غريب” فقط؛ ابحث عن شيء لا يتوافق مع السياق المعتاد.</p></div>
+            <div class="wi-counter"><strong data-wi-hot-count>0</strong><span>/ 3</span><small>تم اكتشافها</small></div>
+        </div>
+        <div class="wi-spot-card">
+            <div class="wi-mail-window wi-mail-large">
+                <div class="wi-mail-toolbar"><span></span><span></span><span></span><b>رسالة جديدة</b></div>
+                <div class="wi-mail-head">
+                    <div>
+                        <strong>المدير العام</strong>
+                        <button type="button" class="wi-hotspot" data-wi-hotspot data-title="عنوان المرسل" data-text="العنوان يستخدم g0v بدل gov. اختلاف حرف واحد كافٍ ليكون النطاق مزيفًا."><span dir="ltr">ceo@org-g0v.sa</span><i class="bi bi-plus-circle"></i></button>
+                    </div>
+                    <span class="wi-avatar">م</span>
+                </div>
+                <button type="button" class="wi-hotspot wi-subject-hot" data-wi-hotspot data-title="الاستعجال" data-text="الضغط الزمني أسلوب شائع لدفعك لاتخاذ قرار قبل التحقق.">
+                    <strong>عاجل جدًا — يجب الإجراء خلال 15 دقيقة</strong><i class="bi bi-plus-circle"></i>
+                </button>
+                <div class="wi-mail-body">
+                    <p>يرجى فتح الملف وتسجيل الدخول لتحديث البيانات قبل الاجتماع.</p>
+                    <button type="button" class="wi-hotspot wi-link-hot" data-wi-hotspot data-title="وجهة الرابط" data-text="الرابط لا ينتهي بنطاق الجهة المعروف، حتى لو احتوى اسم الجهة داخل العنوان.">
+                        <span class="wi-fake-link">تسجيل الدخول الآن</span>
+                        <small dir="ltr">login.org-gov.secure-check.example</small>
+                        <i class="bi bi-plus-circle"></i>
+                    </button>
+                    <div class="wi-attachment"><i class="bi bi-file-earmark-zip"></i><span><strong>meeting_docs.zip</strong><small>مرفق غير متوقع</small></span></div>
+                </div>
+            </div>
+            <aside class="wi-insight" data-wi-insight>
+                <span class="wi-insight-icon"><i class="bi bi-lightbulb"></i></span>
+                <h3>ابدأ الفحص</h3>
+                <p>اضغط على أي جزء تعتقد أنه مؤشر تصيد. ستظهر لك المعلومة فورًا.</p>
+            </aside>
+        </div>
+        <div class="wi-stage-actions"><button type="button" class="btn btn-outline-secondary" data-wi-prev><i class="bi bi-arrow-right"></i> السابق</button><button type="button" class="btn btn-primary btn-lg" data-wi-next disabled>اتخذ القرار <i class="bi bi-arrow-left"></i></button></div>
+    </div>
+
+    <div class="wi-stage" data-wi-stage="3" hidden>
+        <div class="wi-decision-layout">
+            <div class="wi-decision-visual">
+                <div class="wi-shield-pulse"><i class="bi bi-shield-lock-fill"></i></div>
+                <span class="wi-kicker">القرار الصحيح</span>
+                <h2>أنت الآن متأكد أن الرسالة مشبوهة. ماذا تفعل؟</h2>
+                <p>اختر الإجراء الأفضل، وليس فقط الإجراء الذي “لا يسبب ضررًا”.</p>
+            </div>
+            <div class="wi-options wi-options-large" data-wi-choice-group="decision">
+                <button type="button" class="wi-option" data-wi-choice="wrong"><span class="wi-option-icon"><i class="bi bi-trash3"></i></span><span><strong>أحذف الرسالة فقط</strong><small>وأكمل عملي</small></span></button>
+                <button type="button" class="wi-option" data-wi-choice="correct"><span class="wi-option-icon"><i class="bi bi-megaphone"></i></span><span><strong>لا أتفاعل معها وأبلغ عبر القناة المعتمدة</strong><small>ليتمكن الفريق المختص من التحقق والحماية</small></span></button>
+                <button type="button" class="wi-option" data-wi-choice="wrong"><span class="wi-option-icon"><i class="bi bi-people"></i></span><span><strong>أعيد توجيهها للزملاء للتحذير</strong><small>حتى ينتبه الجميع</small></span></button>
+                <div class="wi-feedback" data-wi-feedback hidden></div>
+                <div class="wi-stage-actions"><button type="button" class="btn btn-outline-secondary" data-wi-prev><i class="bi bi-arrow-right"></i> السابق</button><button type="button" class="btn btn-primary btn-lg" data-wi-next disabled>تحدٍ سريع <i class="bi bi-arrow-left"></i></button></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="wi-stage" data-wi-stage="4" hidden>
+        <div class="wi-quick">
+            <div class="wi-quick-head"><span class="wi-kicker"><i class="bi bi-lightning-charge"></i> تحدٍ سريع</span><h2>أي رابط أكثر أمانًا للمتابعة؟</h2><p>لا تعتمد على وجود كلمة “secure” أو رمز القفل. اقرأ النطاق الأساسي.</p></div>
+            <div class="wi-url-choices" data-wi-choice-group="url">
+                <button type="button" class="wi-url" data-wi-choice="wrong"><span class="wi-url-badge">A</span><span dir="ltr">https://org-gov.secure-login.example</span></button>
+                <button type="button" class="wi-url" data-wi-choice="correct"><span class="wi-url-badge">B</span><span dir="ltr">https://portal.org-gov.sa</span></button>
+                <button type="button" class="wi-url" data-wi-choice="wrong"><span class="wi-url-badge">C</span><span dir="ltr">https://org-gov-sa.example.com</span></button>
+            </div>
+            <div class="wi-feedback" data-wi-feedback hidden></div>
+            <div class="wi-rule-card"><i class="bi bi-globe2"></i><div><strong>قاعدة تحفظها</strong><p>اسم الجهة داخل الرابط لا يكفي. المهم هو <b>النطاق الحقيقي</b> الذي ينتهي به العنوان.</p></div></div>
+            <div class="wi-stage-actions"><button type="button" class="btn btn-outline-secondary" data-wi-prev><i class="bi bi-arrow-right"></i> السابق</button><button type="button" class="btn btn-primary btn-lg" data-wi-next disabled>الخلاصة <i class="bi bi-arrow-left"></i></button></div>
+        </div>
+    </div>
+
+    <div class="wi-stage" data-wi-stage="5" hidden>
+        <div class="wi-summary">
+            <div class="wi-summary-seal"><i class="bi bi-shield-check"></i></div>
+            <span class="wi-kicker">أحسنت</span>
+            <h2>أصبحت تعرف كيف توقف التصيد قبل أن يبدأ</h2>
+            <p class="wi-summary-lead">لا تحتاج أن تكون خبيرًا تقنيًا. ثلاث عادات فقط تمنع معظم الأخطاء اليومية.</p>
+            <div class="wi-takeaways">
+                <div><span>1</span><i class="bi bi-pause-circle"></i><strong>توقّف</strong><p>لا تدع الاستعجال يقرر عنك.</p></div>
+                <div><span>2</span><i class="bi bi-search"></i><strong>تحقّق</strong><p>من المرسل والنطاق وطبيعة الطلب.</p></div>
+                <div><span>3</span><i class="bi bi-megaphone"></i><strong>بلّغ</strong><p>عبر القناة المعتمدة عند الاشتباه.</p></div>
+            </div>
+            <div class="wi-score"><span>نتيجة التجربة</span><strong><bdi dir="ltr" data-wi-score>0/3</bdi></strong><small>هذه نتيجة تدريبية وليست درجة الاختبار الرسمي.</small></div>
+            <div class="wi-summary-actions">
+                <button type="button" class="btn btn-outline-secondary" data-wi-restart><i class="bi bi-arrow-repeat"></i> إعادة التجربة</button>
+                <button type="button" class="btn btn-accent btn-lg" data-wi-finish><i class="bi bi-ui-checks"></i> الانتقال إلى التقييم</button>
+            </div>
+        </div>
+    </div>
+</section>
+<noscript><div class="alert alert-warning mt-3">هذه المادة التفاعلية تحتاج إلى JavaScript. يمكنك متابعة التقييم أدناه.</div></noscript>
