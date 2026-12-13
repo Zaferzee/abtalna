@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 namespace CyberLms.Web.Controllers;
 
 [Authorize]
-public class ContentController(AppDbContext db, ContentAuthoring authoring, EntityAccess access) : AppController
+public class ContentController(AppDbContext db, ContentAuthoring authoring, EntityAccess access, SettingsService settings) : AppController
 {
     /// <summary>Published content targeted to the current user's entity. Everything employees reach goes through this.</summary>
     private async Task<IQueryable<Content>> Visible() =>
@@ -49,6 +49,7 @@ public class ContentController(AppDbContext db, ContentAuthoring authoring, Enti
             if (!await access.CanInAsync(Capability.ManageContent, c.OwnerEntityId)) return NotFound();
             preview = c.Status != ContentStatus.Published;
         }
+        ViewData["StarterCode"] = settings.Info(c.Id)?.Code;
         var uid = User.UserId();
         // Employees see the published assessments of this content; an administrator previewing unpublished content also sees the draft one.
         var related = await db.Assessments.AsNoTracking().Where(a => a.ContentId == id && a.Questions.Any() && (a.IsPublished || preview)).OrderBy(a => a.Id).ToListAsync();
