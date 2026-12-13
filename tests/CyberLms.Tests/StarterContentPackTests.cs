@@ -20,6 +20,7 @@ public class StarterContentPackTests(TestApp app) : IClassFixture<TestApp>
     private const string NewAdminPass = "Admin#NewPass99";
     private const string UserPass = "Employee#Pass123";
     private static readonly string[] Awareness = Enumerable.Range(1, 11).Select(i => $"AWT-{i:000}").ToArray();
+    private static readonly string[] FoundationV2 = Enumerable.Range(1, 5).Select(i => $"AWT-{i:000}").ToArray();
     private static readonly SemaphoreSlim Gate = new(1, 1);
 
     private async Task<HttpClient> LoginAsync(string user, string pass, string? newPass = null)
@@ -72,8 +73,9 @@ public class StarterContentPackTests(TestApp app) : IClassFixture<TestApp>
                 continue;
             }
             var words = Regex.Replace(it.Body, "<[^>]+>", " ").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length;
-            Assert.InRange(words, 450, 750);
-            Assert.InRange(Regex.Matches(it.Body, "<h2>").Count - 1, 4, 6);                        // 4-6 sections + the final takeaway
+            if (FoundationV2.Contains(it.Code)) Assert.InRange(words, 180, 420);
+            else Assert.InRange(words, 450, 750);
+            Assert.InRange(Regex.Matches(it.Body, "<h2>").Count - 1, 3, 6);                        // concise v2: 3-4 sections; classic lessons: 4-6
             Assert.EndsWith("</ul>", it.Body); Assert.Contains("<h2>تذكر</h2>", it.Body);
             Assert.Contains("هدف الدرس", it.Body);
             var a = it.Assessment!;
@@ -139,6 +141,41 @@ public class StarterContentPackTests(TestApp app) : IClassFixture<TestApp>
         var rerun = await StarterContentPack.InstallAsync(app.Services, NullLogger.Instance);
         Assert.True(rerun.Ok); Assert.Equal(0, rerun.Contents);
         Assert.Equal(before, await app.Db(d => Task.FromResult((d.Contents.Count(), d.Questions.Count(), d.Assessments.Count()))));
+    }
+
+    [Fact]
+    public async Task Foundation_v2_upgrade_refreshes_only_content_and_preserves_assessments()
+    {
+        var codes = await Installed();
+        var before = await app.Db(d => Task.FromResult((
+            Questions: d.Questions.Count(),
+            Options: d.QuestionOptions.Count(),
+            Attempts: d.AssessmentAttempts.Count(),
+            Title: d.Contents.Single(x => x.Id == codes["AWT-001"]).Title)));
+
+        var r = await StarterContentPack.UpgradeFoundationV2Async(app.Services, NullLogger.Instance);
+        Assert.True(r.Ok);
+        Assert.Equal(5, r.Installed ? r.Contents : 0);
+
+        var after = await app.Db(d => Task.FromResult((
+            Questions: d.Questions.Count(),
+            Options: d.QuestionOptions.Count(),
+            Attempts: d.AssessmentAttempts.Count(),
+            Title: d.Contents.Single(x => x.Id == codes["AWT-001"]).Title,
+            Body: d.Contents.Single(x => x.Id == codes["AWT-003"]).Body!,
+            Ref: d.SystemSettings.Single(s => s.Key == StarterContentPack.ItemPrefix + codes["AWT-001"]).Value!)));
+
+        Assert.Equal(before.Questions, after.Questions);
+        Assert.Equal(before.Options, after.Options);
+        Assert.Equal(before.Attempts, after.Attempts);
+        Assert.Equal("الاستخدام الآمن لأصول الجهة — مسؤوليتك اليومية", after.Title);
+        Assert.Contains("حسابك هويتك الرقمية", after.Body);
+        Assert.Contains("2-1-3، 2-1-4", after.Ref);
+        Assert.Equal(1, await app.Db(d => d.SystemSettings.CountAsync(s => s.Key == StarterContentPack.FoundationV2MarkerKey)));
+
+        var again = await StarterContentPack.UpgradeFoundationV2Async(app.Services, NullLogger.Instance);
+        Assert.True(again.Ok); Assert.False(again.Installed);
+        Assert.Equal(1, await app.Db(d => d.AuditLogs.CountAsync(l => l.Action == "STARTER_FOUNDATION_V2_APPLIED")));
     }
 
     [Fact]
