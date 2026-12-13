@@ -19,6 +19,7 @@ public static class StarterContentPack
     public const string MarkerKey = "StarterContentPack.v1.Installed";
     public const string ItemPrefix = "StarterContentPack.v1.Item.";
     public const string DemoMarkerKey = "StarterContentPack.v1.DemoData";
+    public const string FoundationV2MarkerKey = "StarterContentPack.FoundationV2.Installed";
     private const string Resource = "CyberLms.Web.Data.StarterPack.starter-content-pack.v1.json";
     private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true, Converters = { new JsonStringEnumConverter() } };
 
@@ -141,6 +142,94 @@ public static class StarterContentPack
     {
         if (v == null) return null;
         try { return JsonSerializer.Deserialize<ItemInfo>(v, Json); } catch (JsonException) { return null; }
+    }
+
+    // ---------------------------------------------------------------- foundation micro-learning v2
+
+    /// <summary>
+    /// Explicit, non-destructive content refresh for AWT-001..AWT-005 on an existing starter-pack installation.
+    /// Only the five pack-owned content records and their administrator metadata/assessment titles are refreshed.
+    /// Questions, options, attempts, results, acknowledgments, ownership, audience and publication state are preserved.
+    /// </summary>
+    public static async Task<Result> UpgradeFoundationV2Async(IServiceProvider sp, ILogger log)
+    {
+        using var scope = sp.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var settings = scope.ServiceProvider.GetRequiredService<SettingsService>();
+        try
+        {
+            if (await db.SystemSettings.AnyAsync(s => s.Key == FoundationV2MarkerKey))
+                return new(true, false, 0, 0, "Foundation micro-learning v2 is already applied; nothing was changed.");
+
+            var targetCodes = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                { "AWT-001", "AWT-002", "AWT-003", "AWT-004", "AWT-005" };
+            var rows = await db.SystemSettings.Where(s => s.Key.StartsWith(ItemPrefix)).ToListAsync();
+            var mapped = rows.Select(s => new
+                {
+                    Setting = s,
+                    Id = int.TryParse(s.Key[ItemPrefix.Length..], out var id) ? id : 0,
+                    Info = Parse(s.Value),
+                })
+                .Where(x => x.Id > 0 && x.Info != null && targetCodes.Contains(x.Info.Code))
+                .ToList();
+
+            var existingIds = await db.Contents.Where(c => mapped.Select(x => x.Id).Contains(c.Id)).Select(c => c.Id).ToListAsync();
+            mapped = mapped.Where(x => existingIds.Contains(x.Id)).ToList();
+            if (mapped.Count != targetCodes.Count)
+                return new(false, false, 0, 0, "Foundation micro-learning v2 requires the five original starter items AWT-001..AWT-005. Install/restore the starter pack first; nothing was changed.");
+
+            var pack = Load();
+            var source = pack.Items.Where(i => targetCodes.Contains(i.Code)).ToDictionary(i => i.Code, StringComparer.OrdinalIgnoreCase);
+            if (source.Count != targetCodes.Count)
+                return new(false, false, 0, 0, "Foundation micro-learning v2 source is incomplete; nothing was changed.");
+
+            await using var tx = await db.Database.BeginTransactionAsync();
+            var now = DateTime.UtcNow;
+            foreach (var row in mapped)
+            {
+                var it = source[row.Info!.Code];
+                var content = await db.Contents.SingleAsync(x => x.Id == row.Id);
+
+                content.Title = it.Title;
+                content.Description = it.Description;
+                content.Body = ContentAuthoring.CleanBody(it.Body);
+                content.UpdatedAt = now;
+
+                var assessment = await db.Assessments.FirstOrDefaultAsync(a => a.ContentId == content.Id);
+                if (assessment != null && it.Assessment != null)
+                {
+                    assessment.Title = it.Assessment.Title;
+                    assessment.Description = it.Assessment.Description;
+                    assessment.UpdatedAt = now;
+                }
+
+                row.Setting.Value = JsonSerializer.Serialize(
+                    new ItemInfo(it.Code, it.Framework, it.Reference, it.Audience, it.Kind, it.AcknowledgmentIsTemplate, it.OfficialMediaSlot), Json);
+            }
+
+            db.SystemSettings.Add(new SystemSetting
+            {
+                Key = FoundationV2MarkerKey,
+                Value = JsonSerializer.Serialize(new { appliedAt = now, items = targetCodes.OrderBy(x => x).ToArray() }),
+            });
+            var root = await db.Entities.AsNoTracking().FirstOrDefaultAsync(e => e.ParentEntityId == null);
+            db.AuditLogs.Add(new AuditLog
+            {
+                Username = Res.Ar("System"), Action = "STARTER_FOUNDATION_V2_APPLIED", EntityType = "Content",
+                ScopeEntityId = root?.Id, Details = "Foundation micro-learning v2: refreshed AWT-001..AWT-005; assessments/results preserved",
+            });
+
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+            settings.Invalidate();
+            log.LogInformation("Foundation micro-learning v2 applied to {Contents} starter content item(s); assessment history preserved.", mapped.Count);
+            return new(true, true, mapped.Count, 0, $"Foundation micro-learning v2 applied to {mapped.Count} content item(s); assessment questions/results were preserved.");
+        }
+        catch (Exception ex)
+        {
+            log.LogError(ex, "Foundation micro-learning v2 upgrade failed; nothing was changed.");
+            return new(false, false, 0, 0, "Foundation micro-learning v2 upgrade failed: " + ex.Message);
+        }
     }
 
     // ---------------------------------------------------------------- development-only demonstration data
