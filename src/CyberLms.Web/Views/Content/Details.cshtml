@@ -19,24 +19,17 @@
         <script src="~/js/interactive-phishing.js" asp-append-version="true"></script>
     }
 }
-<div class="read-progress" aria-hidden="true"></div>
-@if (Model.Preview) { <div class="alert alert-warning"><i class="bi bi-eye"></i><span>@L["Preview: this content is not published (visible to administrators only)."]</span></div> }
-<nav aria-label="@L["Breadcrumb trail"]"><ol class="breadcrumb">
-    <li class="breadcrumb-item"><a asp-action="@(policyLike ? "Policies" : "Index")">@L[policyLike ? "Policies" : "Content"]</a></li>
-    <li class="breadcrumb-item active bidi" aria-current="page">@c.Title</li>
-</ol></nav>
 @if (interactivePhishing)
 {
     <partial name="_InteractivePhishing" model="Model" />
-    <div id="interactive-assessment-anchor" class="scroll-mt"></div>
-    var readerData = new Microsoft.AspNetCore.Mvc.ViewFeatures.ViewDataDictionary(ViewData)
-    {
-        ["SuppressReaderIntro"] = true,
-        ["SuppressReaderBody"] = true,
-    };
-    @await Html.PartialAsync("_ContentReader", Model, readerData)
 }
 else
 {
+    <div class="read-progress" aria-hidden="true"></div>
+    @if (Model.Preview) { <div class="alert alert-warning"><i class="bi bi-eye"></i><span>@L["Preview: this content is not published (visible to administrators only)."]</span></div> }
+    <nav aria-label="@L["Breadcrumb trail"]"><ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-action="@(policyLike ? "Policies" : "Index")">@L[policyLike ? "Policies" : "Content"]</a></li>
+        <li class="breadcrumb-item active bidi" aria-current="page">@c.Title</li>
+    </ol></nav>
     <partial name="_ContentReader" model="Model" />
 }
