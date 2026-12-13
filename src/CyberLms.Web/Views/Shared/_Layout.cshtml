@@ -9,6 +9,7 @@
     async Task<bool> Can(Capability c) => await Access.CanAsync(c);
     var navPolicies = act == "Policies" || (string?)ViewData["Nav"] == "Policies";
     var displayName = User.FindFirst("display_name")?.Value ?? User.Identity?.Name ?? "";
+    var learningMode = ViewData["LearningMode"] is bool lm && lm;
     var initial = displayName.Trim().Length > 0 ? displayName.Trim()[0].ToString() : "؟";
     string Active(string c, bool admin = false) => ctl == c && isAdminArea == admin ? "active" : "";
     string Aria(string c, bool admin = false) => ctl == c && isAdminArea == admin ? "page" : "false";
@@ -30,7 +31,7 @@
     <link rel="stylesheet" href="~/css/brand.css" asp-append-version="true" />
     @await RenderSectionAsync("Head", required: false)
 </head>
-<body class="app @(isAdminArea ? "is-admin" : "is-portal")" data-t-confirm="@L["Confirm"]" data-t-cancel="@L["Cancel"]" data-t-confirm-title="@L["Confirmation"]"
+<body class="app @(isAdminArea ? "is-admin" : "is-portal") @(learningMode ? "learning-mode" : "")" data-t-confirm="@L["Confirm"]" data-t-cancel="@L["Cancel"]" data-t-confirm-title="@L["Confirmation"]"
       data-t-choose-file="@L["Choose file"]" data-t-choose-files="@L["Choose files"]" data-t-no-file="@L["No file chosen"]" data-t-files-count="@L["{0} files selected"]"
       data-t-upload-failed="@L["Image upload failed."]" data-t-quill="@L["Editor toolbar"]">
 <a class="skip-link" href="#main">@L["Skip to content"]</a>
