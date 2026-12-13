@@ -18,10 +18,14 @@
     var words = System.Text.RegularExpressions.Regex.Replace(c.Body ?? "", "<[^>]+>", " ").Split((char[])null!, StringSplitOptions.RemoveEmptyEntries).Length;
     var minutes = Math.Max(1, (int)Math.Ceiling(words / 180.0));
     var acked = Model.Ack != null;
+    var suppressIntro = ViewData["SuppressReaderIntro"] is bool si && si;
+    var suppressBody = ViewData["SuppressReaderBody"] is bool sb && sb;
     // Learning journey for this user (preview: as an employee who has not acknowledged yet).
     var learning = LearningProgress.Build(c, live ? Model.Ack : null, Model.Related, live ? Model.Reading : null);
     var stepView = new Microsoft.AspNetCore.Mvc.ViewFeatures.ViewDataDictionary(ViewData) { ["just-acked"] = Model.JustAcknowledged || Model.JustRead };
 }
+@if (!suppressIntro)
+{
 <header class="doc-hero reveal">
     <span class="type-chip type-@((int)c.Type)"><i class="bi @Ui.TypeIcon(c.Type)"></i> @L[Labels.Type(c.Type)]</span>
     <h1 class="bidi">@c.Title</h1>
@@ -40,8 +44,9 @@
         @if (Model.Related.Count > 0) { <span class="chip chip-primary"><i class="bi bi-patch-question"></i> @L["Includes an assessment"]</span> }
     </div>
 </header>
+}
 
-@if (learning.HasRequirements)
+@if (!suppressIntro && learning.HasRequirements)
 {
     var st = Ui.Status(learning);
     <section class="lx-journey-band reveal" style="--i:1" aria-label="@L["Your journey in this item"]" @(live ? "" : "data-preview-journey")>
@@ -53,7 +58,7 @@
     </section>
 }
 
-<div class="reader @(hasBody ? "" : "no-body")">
+@if (!suppressBody)\n{\n<div class="reader @(hasBody ? "" : "no-body")">
     <div class="stack" style="--gap:1.5rem">
     @if (hasBody || (videos.Count == 0 && pdfs.Count == 0))
     {
@@ -67,9 +72,7 @@
     <aside class="doc-aside">
         <nav class="panel toc" data-toc hidden aria-label="@L["On this page"]"><h2><i class="bi bi-list-ul"></i> @L["On this page"]</h2><ol></ol></nav>
     </aside>
-</div>
-
-<div class="reader-after stack" style="--gap:1.75rem">
+</div>\n}\n\n<div class="reader-after stack" style="--gap:1.75rem">
     @if (videos.Count > 0)
     {
         var first = videos[0];
