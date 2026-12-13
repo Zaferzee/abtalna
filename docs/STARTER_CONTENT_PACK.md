@@ -13,11 +13,11 @@ An **optional** starter cybersecurity-awareness pack: 12 learning items with ass
 
 | Code | Title | Type | Audience | Default state | Assessment | Acknowledgment |
 |---|---|---|---|---|---|---|
-| AWT-001 | الأمن السيبراني مسؤولية الجميع | Awareness lesson (5 min) | All users | Published, all entities | 8 questions, 80% | – |
-| AWT-002 | التصيد والهندسة الاجتماعية | Awareness + scenario (7 min) | All users | Published, all entities | 8 questions, 80% | – |
-| AWT-003 | حماية الحسابات وكلمات المرور والتحقق متعدد العوامل | Awareness (6 min) | All users | Published, all entities | 8 questions, 80% | – |
-| AWT-004 | الأجهزة المحمولة وUSB ووسائط التخزين | Awareness (6 min) | All users | Published, all entities | 8 questions, 80% | – |
-| AWT-005 | التصفح الآمن والروابط والتحميلات | Awareness (6 min) | All users | Published, all entities | 8 questions, 80% | – |
+| AWT-001 | الاستخدام الآمن لأصول الجهة — مسؤوليتك اليومية | Foundation micro-learning (3 min) | All users | Published, all entities | 8 questions, 80% | – |
+| AWT-002 | قبل أن تضغط… تحقق — التصيد والهندسة الاجتماعية | Foundation micro-learning (4 min) | All users | Published, all entities | 8 questions, 80% | – |
+| AWT-003 | حسابك هويتك الرقمية — كلمات المرور وMFA | Foundation micro-learning (3 min) | All users | Published, all entities | 8 questions, 80% | – |
+| AWT-004 | USB صغير… مخاطرة كبيرة | Foundation micro-learning (3 min) | All users | Published, all entities | 8 questions, 80% | – |
+| AWT-005 | الرابط الذي يشبه الصحيح… قد لا يكون صحيحًا | Foundation micro-learning (3 min) | All users | Published, all entities | 8 questions, 80% | – |
 | AWT-006 | الاستخدام الآمن لوسائل التواصل الاجتماعي | Awareness (6 min) | All users | Published, all entities | 8 questions, 80% | – |
 | AWT-007 | حماية البيانات ومنع التسرب | Awareness (7 min) | All users | Published, all entities | 8 questions, 80% | – |
 | AWT-008 | الذكاء الاصطناعي والأدوات غير المعتمدة | Awareness + mandatory acknowledgment (7 min) | All users | Published, all entities | 8 questions, 80% (locked until acknowledged) | Yes (starter template text) |
@@ -32,7 +32,7 @@ An **optional** starter cybersecurity-awareness pack: 12 learning items with ass
 
 **Totals:** 16 content items, 12 assessments and 96 questions. Each lesson has 3 scenario, 3 knowledge/application, and 2 true/false or best-action questions. Multiple-choice questions have 4 options and exactly one correct answer, and option order is shuffled so the correct position varies. Assessments allow 3 attempts.
 
-**Lesson format:** each lesson is 450–750 words with the following structure:
+**Lesson format:** AWT-001 … AWT-005 use the concise **Foundation micro-learning v2** format (about 3–4 minutes, scenario-first, action bullets and a short takeaway). The remaining awareness lessons keep the longer 450–750 word format. All lessons use the following structure:
 - a learning objective («هدف الدرس»),
 - one local illustration,
 - 4–6 short sections,
@@ -57,7 +57,7 @@ They are **never** shown on the employee lesson. They do not claim that a contro
 
 | Code | Framework | References |
 |---|---|---|
-| AWT-001 | ECC 2:2024 | 1-10 |
+| AWT-001 | ECC 2:2024 | 2-1-3, 2-1-4 |
 | AWT-002 | ECC 2:2024 | 1-10-3-1 |
 | AWT-003 | ECC 2:2024 | 2-2, 2-2-3 |
 | AWT-004 | ECC 2:2024 + DCC | ECC 1-10-3-2, ECC 2-3-3-2, DCC 1-3-1-7 |
@@ -107,6 +107,24 @@ dotnet src/CyberLms.Web/bin/Release/net10.0/CyberLms.Web.dll --install-starter-p
 - **Embedded pack.** The pack file (`Data/StarterPack/starter-content-pack.v1.json`) is compiled into the application. No file path is read at run time.
 
 After installation, every item is ordinary content. Administrators can edit, unpublish, retarget, copy or delete it like anything else. The administrator pages show «حزمة المحتوى الأولي · AWT-00x» and the guidance reference.
+
+
+## 3A. Upgrading an existing local/demo installation to Foundation micro-learning v2
+
+If Starter Content Pack v1 is already installed, the normal installer intentionally does not overwrite existing content. To refresh only AWT-001 … AWT-005 to the concise v2 presentation, run the explicit upgrade command:
+
+```powershell
+dotnet CyberLms.Web.dll --upgrade-foundation-v2
+```
+
+The upgrade:
+- changes only the five pack-owned lesson titles, descriptions, bodies, illustrations and administrator reference metadata;
+- updates the linked assessment titles/descriptions to match the new lesson titles;
+- **does not change** questions/options, attempts/results, acknowledgments, ownership, audience or publication state;
+- is transactional and idempotent (`StarterContentPack.FoundationV2.Installed`);
+- writes the audit event `STARTER_FOUNDATION_V2_APPLIED`.
+
+Fresh installations automatically receive the v2 foundation content from the embedded starter pack and do not need this upgrade command.
 
 ## 4. Disabling / not installing
 
