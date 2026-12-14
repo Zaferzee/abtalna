@@ -74,7 +74,7 @@ public class InteractiveLessonTests(TestApp app) : IClassFixture<TestApp>
         var page = await emp.GetStringAsync($"/Content/Details/{phishing}");
         Assert.Contains("data-wl ", page);
         foreach (var n in Enumerable.Range(1, 5)) Assert.Contains($"data-wl-stage=\"{n}\"", page);
-        Assert.Contains("/img/waei/phishing/opening-scene.svg", page);
+        Assert.Contains("/img/waei/phishing/employee-desk.jpg", page);
         Assert.Contains("/js/waei-lab.js", page);
         Assert.Contains($"action=\"/Assessments/Start/{asm}\"", page);                 // the official assessment, normal flow
         Assert.Contains("إنهاء المادة والانتقال إلى التقييم", page);
@@ -82,6 +82,8 @@ public class InteractiveLessonTests(TestApp app) : IClassFixture<TestApp>
         Assert.DoesNotContain("<script>", page);                                         // CSP: no inline script
         Assert.DoesNotMatch("(src|href)=\"(https?:)?//", page);                          // no external resource (on-premises)
         Assert.DoesNotContain("data-q-submit", page);                                    // the assessment is not embedded in the lesson
+        Assert.Contains("1-10-3-1", page);                                               // the control, its number and official text
+        Assert.Contains("التعامل الآمن مع خدمات البريد الإلكتروني خصوصاً مع رسائل التصيد الإلكتروني", page);
 
         var text = await emp.GetStringAsync($"/Content/Details/{phishing}?mode=text");
         Assert.DoesNotContain("data-wl ", text);
@@ -125,6 +127,30 @@ public class InteractiveLessonTests(TestApp app) : IClassFixture<TestApp>
         // the result is in the normal report
         var admin = await AdminAsync();
         Assert.Contains("lab.", await admin.GetStringAsync($"/Admin/Reports/Assessments?assessmentId={asm}&status=Passed"));
+    }
+
+    [Fact]
+    public async Task A_required_reading_acknowledgment_is_recorded_from_the_lesson_and_unlocks_the_assessment()
+    {
+        var (phishing, _, asm) = await Pack();
+        var (emp, uid) = await Employee();
+        await app.Db(async d => { await d.Contents.Where(c => c.Id == phishing).ExecuteUpdateAsync(u => u.SetProperty(c => c.RequiresAcknowledgment, true).SetProperty(c => c.AcknowledgmentText, "أقر بأنني اطلعت وتعلمت.")); return 0; });
+        try
+        {
+            var page = await emp.GetStringAsync($"/Content/Details/{phishing}");
+            Assert.Contains("wl-ack-form", page); Assert.Contains("أقر بأنني اطلعت وتعلمت.", page);
+            Assert.Contains($"action=\"/Content/Acknowledge/{phishing}\"", page);
+            Assert.DoesNotContain($"action=\"/Assessments/Start/{asm}\"", page);          // waits for the acknowledgment
+            (await emp.PostForm($"/Content/Details/{phishing}", $"/Content/Acknowledge/{phishing}", [])).EnsureRedirect();
+            Assert.Equal(1, await app.Db(d => d.UserAcknowledgments.CountAsync(a => a.UserId == uid && a.ContentId == phishing)));
+            var after = await emp.GetStringAsync($"/Content/Details/{phishing}");
+            Assert.Contains("تم تسجيل إقرارك بنجاح", after);
+            Assert.Contains($"action=\"/Assessments/Start/{asm}\"", after);
+        }
+        finally
+        {
+            await app.Db(async d => { await d.Contents.Where(c => c.Id == phishing).ExecuteUpdateAsync(u => u.SetProperty(c => c.RequiresAcknowledgment, false)); return 0; });
+        }
     }
 
     [Fact]

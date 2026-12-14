@@ -42,7 +42,7 @@ const e = await page();
 await login(e, uname, 'Employee#Pass123', 'Employee#NewPass99');
 await e.goto(base + '/Content/Details/' + id); await e.waitForLoadState('networkidle');
 ok(await e.evaluate(() => !!document.querySelector('[data-wl]') && document.documentElement.dir === 'rtl'), 'experience renders (RTL) instead of the standard reader');
-ok(await e.evaluate(() => { const i = document.querySelector('.wl-scene'); return i.complete && i.naturalWidth > 0 && i.alt.length > 10; }), 'opening scene loads, with alternative text');
+ok(await e.evaluate(() => { const i = document.querySelector('.wl-photo img'); return i.complete && i.naturalWidth > 0 && i.alt.length > 10; }), 'opening photo loads, with alternative text');
 ok(!(await e.evaluate(() => !!document.querySelector('[data-q-submit]'))), 'the official assessment is not embedded in the lesson');
 
 // ---------------- keyboard only: choose with arrows, continue with Enter
@@ -54,8 +54,8 @@ ok(await stage(e) === 2 && await e.evaluate(() => document.activeElement.id === 
 // investigate with the keyboard: Tab to the link, status bar shows the real destination on focus
 await e.focus('.wl-insp[data-insp="link"]');
 ok((await e.textContent('[data-wl-status-text]')).includes('account-verify.net'), 'focus on the link reveals its real destination in the status bar');
-for (const k of ['link', 'sender', 'greeting']) { await e.focus(`.wl-insp[data-insp="${k}"]`); await e.keyboard.press('Enter'); }
-ok(await e.textContent('[data-wl-found]') === '2' && await e.locator('.wl-evidence li.is-safe').count() === 1, 'flags: 2 risks found, a normal part is explained as normal (not counted)');
+for (const k of ['link', 'sender']) { await e.focus(`.wl-insp[data-insp="${k}"]`); await e.keyboard.press('Enter'); }
+ok(await e.textContent('[data-wl-found]') === '2' && await e.locator('.wl-evidence li').count() === 2, 'flags: 2 indicators found and explained in the evidence notebook');
 ok(await e.isDisabled('[data-wl-stage="2"] [data-wl-next]'), 'gate: cannot continue before 3 indicators');
 
 // ---------------- progress survives a reload
@@ -89,11 +89,16 @@ ok(await e.isVisible('[data-wl-case="2"] .wl-anat-mine'), 'link anatomy dissects
 await e.click('[data-wl-case-next]'); await e.click('[data-wl-case="3"] [data-opt="call"]');
 ok(!(await e.isDisabled('[data-wl-stage="4"] [data-wl-next]')), 'all three situations answered: continue');
 await e.click('[data-wl-stage="4"] [data-wl-next]'); await e.waitForTimeout(900);
-ok(await e.textContent('[data-wl-sum="found"]') === '3' && await e.textContent('[data-wl-sum="cases"]') === '1' && (await e.textContent('[data-wl-sum="decision"]')).includes('تحقّقت'), 'training summary is correct (3 found by the learner, 1/3, verified)');
+ok(await e.textContent('[data-wl-sum="found"]') === '3' && await e.isVisible('.wl-control') && (await e.textContent('.wl-control-text')).includes('التعامل الآمن مع خدمات البريد الإلكتروني') && await e.textContent('[data-wl-sum="cases"]') === '1' && (await e.textContent('[data-wl-sum="decision"]')).includes('تحقّقت'), 'training summary is correct (3 found, 1/3, verified); control 1-10-3-1 with its official text');
 ok((await e.textContent('.wl-sum-note')).includes('لا تُحتسب'), 'training result is labelled as not part of the official grade');
 ok(!(await overflow(e)), 'no horizontal overflow');
 
 // ---------------- hand-off to the official assessment
+if (await e.isVisible('.wl-ack-form')) {
+  ok(await e.isDisabled('.wl-finish button'), 'acknowledgment required: assessment button waits for it');
+  await e.check('.wl-ack-check input'); await Promise.all([e.waitForNavigation(), e.click('.wl-ack-form button')]); await e.waitForLoadState('networkidle');
+  ok(await e.isVisible('.wl-ack.is-done') && await stage(e) === 5, 'acknowledgment recorded; the learner is back on stage 5');
+}
 await Promise.all([e.waitForURL(/\/Assessments\/Take\//), e.click('[data-wl-finish] button')]);
 ok(await e.evaluate(() => !!document.querySelector('[data-q-submit]')), 'final button opens the official assessment (normal Start -> Take flow)');
 await e.goto(base + '/Content/Details/' + id); await e.waitForLoadState('networkidle');

@@ -16,6 +16,12 @@
     var stateKey = $"waei-lab:v1:{uid}:{c.Id}:{c.Version}";
     var org = b.OrgNameInline;
     string[] stepNames = ["لحظة القرار", "التحقيق", "الأثر", "التحدي", "الخلاصة"];
+    // reading-and-learning acknowledgment: the existing acknowledgment of the content item (enabled by an administrator in the
+    // authoring wizard); when required, it also unlocks the official assessment (existing acknowledgment gate)
+    var ackRequired = c.RequiresAcknowledgment;
+    var acked = Model.Ack != null;
+    var ackPending = live && ackRequired && !acked;
+    var isAdmin = await Access.IsAdminAsync();
     // deterministic decorative QR-like pattern (not scannable)
     var qrRnd = new Random(7);
 
@@ -49,12 +55,7 @@
                     }
                     <span class="wl-to">إلى: أنت</span>
                 </div>
-                @if (interactive)
-                {
-                    <button type="button" class="wl-insp wl-time" data-insp="time" data-kind="safe"
-                            data-title="الوقت والتاريخ" data-why="وقت الإرسال طبيعي ولا يدل على شيء بمفرده. ركّز على ما تطلبه الرسالة منك.">الأحد 10:24 ص</button>
-                }
-                else { <span class="wl-time">الأحد 10:24 ص</span> }
+                <span class="wl-time">الأحد 10:24 ص</span>
             </div>
             @if (interactive)
             {
@@ -66,12 +67,7 @@
             }
             else { <h3 class="wl-subject"><span class="wl-badge-urgent">عاجل جدًا</span> مراجعة ملف المشروع قبل اجتماع 11:00</h3> }
             <div class="wl-mail-body">
-                @if (interactive)
-                {
-                    <button type="button" class="wl-insp wl-line" data-insp="greeting" data-kind="safe"
-                            data-title="التحية" data-why="التحية المعتادة جزء طبيعي من أغلب الرسائل، ولا تدل على صدق الرسالة أو تزويرها.">السلام عليكم ورحمة الله،</button>
-                }
-                else { <p>السلام عليكم ورحمة الله،</p> }
+                <p>السلام عليكم ورحمة الله،</p>
                 <p>أحتاج منك مراجعة ملف المشروع المرفق وتحديث بياناتك في البوابة قبل الاجتماع. يرجى الدخول من الرابط أدناه بحسابك الرسمي.</p>
                 @if (interactive)
                 {
@@ -134,30 +130,25 @@
     <main id="wl-main" class="wl-main" tabindex="-1">
         @* ============================================================ 1. the decision moment *@
         <section class="wl-stage wl-s1" data-wl-stage="1" data-wl-component="decision" aria-labelledby="wl-s1-h">
-            <img class="wl-scene" src="~/img/waei/phishing/opening-scene.svg" alt="موظف سعودي في مكتبه المطل على أبراج الرياض مساءً، يراجع بريده الإلكتروني" />
-            <div class="wl-s1-shade" aria-hidden="true"></div>
             <div class="wl-s1-grid">
                 <div class="wl-s1-copy">
-                    <span class="wl-kicker"><i class="bi bi-envelope-exclamation"></i> التصيد الإلكتروني · لحظة القرار</span>
+                    <span class="wl-kicker"><i class="bi bi-envelope"></i> التصيد الإلكتروني</span>
                     <h1 id="wl-s1-h" tabindex="-1">قبل أن تضغط… <em>تحقّق</em></h1>
-                    <p class="wl-lead">الأحد، 10:24 صباحًا. أمامك اجتماع مهم بعد 35 دقيقة، ووصلتك هذه الرسالة من «المدير العام».</p>
-                </div>
-                <div class="wl-monitor"><div class="wl-monitor-glow" aria-hidden="true"></div>@{ Email(false); }</div>
-                <div class="wl-dock">
-                    <div class="wl-dock-head">
-                        <h2>ماذا ستفعل الآن؟</h2>
-                        <p>اختر كما ستتصرف فعلًا في يوم عمل مزدحم. سنعود إلى قرارك بعد قليل لنرى أثره.</p>
-                    </div>
+                    <p class="wl-lead">وصلتك هذه الرسالة من «المدير العام» قبل اجتماع مهم. ماذا ستفعل؟</p>
                     <div class="wl-choices" role="radiogroup" aria-labelledby="wl-s1-h" data-wl-choices>
-                        <button type="button" class="wl-choice" role="radio" aria-checked="false" data-choice="link"><i class="bi bi-box-arrow-in-left"></i><span>أفتح الرابط وأسجّل الدخول، فالمرسل هو المدير</span></button>
-                        <button type="button" class="wl-choice" role="radio" aria-checked="false" data-choice="reply"><i class="bi bi-reply"></i><span>أرد على الرسالة وأسأل: هل الرابط صحيح؟</span></button>
-                        <button type="button" class="wl-choice" role="radio" aria-checked="false" data-choice="attachment"><i class="bi bi-paperclip"></i><span>أفتح المرفق أولًا لأفهم المطلوب</span></button>
-                        <button type="button" class="wl-choice" role="radio" aria-checked="false" data-choice="verify"><i class="bi bi-shield-check"></i><span>لا أتفاعل معها، أتحقق عبر قناة أعرفها ثم أبلّغ</span></button>
+                        <button type="button" class="wl-choice" role="radio" aria-checked="false" data-choice="link"><i class="bi bi-link-45deg"></i><span>أضغط على الرابط وأسجّل الدخول</span></button>
+                        <button type="button" class="wl-choice" role="radio" aria-checked="false" data-choice="reply"><i class="bi bi-reply"></i><span>أرد على الرسالة مباشرة</span></button>
+                        <button type="button" class="wl-choice" role="radio" aria-checked="false" data-choice="attachment"><i class="bi bi-paperclip"></i><span>أفتح المرفق أولًا</span></button>
+                        <button type="button" class="wl-choice" role="radio" aria-checked="false" data-choice="verify"><i class="bi bi-search"></i><span>أتحقق من الرسالة وأبلّغ</span></button>
                     </div>
-                    <div class="wl-dock-foot">
-                        <p class="wl-hint" data-wl-choice-hint><i class="bi bi-hourglass-split"></i> لا توجد إجابة تُكشف الآن. اختر، ثم ابدأ التحقيق.</p>
-                        <button type="button" class="wl-btn wl-btn-primary" data-wl-next disabled>ابدأ التحقيق <i class="bi bi-arrow-left"></i></button>
+                    <div class="wl-s1-foot">
+                        <p class="wl-hint" data-wl-choice-hint>اختر ما ستفعله فعلًا. سنرى أثر قرارك بعد قليل.</p>
+                        <button type="button" class="wl-btn wl-btn-primary wl-btn-lg" data-wl-next disabled>التالي <i class="bi bi-arrow-left"></i></button>
                     </div>
+                </div>
+                <div class="wl-s1-visual">
+                    <figure class="wl-photo"><img src="~/img/waei/phishing/employee-desk.jpg" alt="موظف سعودي في مكتبه يتأمل رسالة بريد إلكتروني على حاسبه المحمول" /></figure>
+                    <div class="wl-monitor">@{ Email(false); }</div>
                 </div>
             </div>
         </section>
@@ -168,7 +159,7 @@
                 <header class="wl-stage-head">
                     <span class="wl-kicker"><i class="bi bi-search"></i> المرحلة 2 · التحقيق</span>
                     <h2 id="wl-s2-h" tabindex="-1">افحص الرسالة كما يفعل المحقق</h2>
-                    <p>في الرسالة <strong>خمسة مؤشرات خطر</strong>، وبعض أجزائها طبيعية تمامًا. مرّر المؤشر أو اضغط على أي جزء تشك فيه.</p>
+                    <p>الأجزاء المحددة بخط متقطع تستحق الفحص. اضغط عليها لتكتشف <strong>مؤشرات الخطر الخمسة</strong>.</p>
                 </header>
                 <div class="wl-s2-grid">
                     <div class="wl-s2-mail">@{ Email(true); }</div>
@@ -393,6 +384,43 @@
                     <li class="wl-tri wl-tri-check"><span class="wl-tri-n" aria-hidden="true">2</span><i class="bi bi-search" aria-hidden="true"></i><h3>تحقّق</h3><p>من المرسل والرابط عبر قناة تعرفها، لا عبر الرسالة نفسها.</p><small>هل قرأت النطاق من نهايته؟</small></li>
                     <li class="wl-tri wl-tri-report"><span class="wl-tri-n" aria-hidden="true">3</span><i class="bi bi-megaphone" aria-hidden="true"></i><h3>بلّغ</h3><p>بزر الإبلاغ أو القناة المعتمدة، حتى لو كنت قد ضغطت.</p><small>بلاغك يحمي زملاءك أيضًا.</small></li>
                 </ol>
+
+                <section class="wl-control" aria-labelledby="wl-ctl-h">
+                    <div class="wl-control-head">
+                        <span class="wl-control-src"><i class="bi bi-bank"></i> الضوابط الأساسية للأمن السيبراني (ECC-2:2024) · الهيئة الوطنية للأمن السيبراني</span>
+                        <h3 id="wl-ctl-h">الضابط <bdi dir="ltr">1-10-3-1</bdi></h3>
+                    </div>
+                    <blockquote class="wl-control-text">
+                        <p><span class="wl-control-num" dir="ltr">1-10-3</span> «يجب أن يغطي برنامج التوعية بالأمن السيبراني كيفية حماية الجهة من أهم المخاطر والتهديدات السيبرانية وما يستجد منها، بما في ذلك:</p>
+                        <p><span class="wl-control-num" dir="ltr">1-10-3-1</span> التعامل الآمن مع خدمات البريد الإلكتروني خصوصاً مع رسائل التصيد الإلكتروني.»</p>
+                    </blockquote>
+                    <p class="wl-control-you"><strong>ما المطلوب منك:</strong> أن تتعامل مع البريد الإلكتروني بأمان: توقّف قبل الضغط، وتحقّق من المرسل والرابط عبر قناة تعرفها، وبلّغ عن أي رسالة مشبوهة عبر القناة المعتمدة في جهتك.</p>
+                </section>
+
+                @if (ackRequired && live)
+                {
+                    <section class="wl-ack @(acked ? "is-done" : "")" id="sec-ack" aria-labelledby="wl-ack-h">
+                        @if (acked)
+                        {
+                            <h3 id="wl-ack-h"><i class="bi bi-check-circle-fill"></i> @(Model.JustAcknowledged ? "تم تسجيل إقرارك بنجاح" : "تم إقرارك بالقراءة والتعلم")</h3>
+                            <p>بتاريخ <bdi dir="ltr">@Time.Format(Model.Ack!.AcknowledgedAt)</bdi>. يظهر الإقرار لمسؤولي الجهة في التقارير.</p>
+                        }
+                        else
+                        {
+                            <h3 id="wl-ack-h"><i class="bi bi-pen"></i> إقرار القراءة والتعلم</h3>
+                            <form method="post" asp-controller="Content" asp-action="Acknowledge" asp-route-id="@c.Id" class="wl-ack-form">
+                                <label class="wl-ack-check"><input type="checkbox" required /> <span>@Model.AckText</span></label>
+                                <button class="wl-btn wl-btn-primary">تسجيل الإقرار <i class="bi bi-check2"></i></button>
+                            </form>
+                            <p class="wl-ack-note">يُسجَّل الإقرار بالتاريخ والوقت، ويلزم قبل الانتقال إلى التقييم.</p>
+                        }
+                    </section>
+                }
+                else if (!ackRequired && isAdmin)
+                {
+                    <p class="wl-admin-note"><i class="bi bi-info-circle"></i> للمسؤولين: إقرار القراءة والتعلم غير مفعّل لهذه المادة. يمكن تفعيله من «إدارة المحتوى ← تعديل المادة ← الإقرار»، وسيظهر هنا تلقائيًا قبل التقييم.</p>
+                }
+
                 <div class="wl-s5-grid">
                     <section class="wl-summary" aria-labelledby="wl-sum-h">
                         <h3 id="wl-sum-h"><i class="bi bi-clipboard-data"></i> نتيجتك التدريبية</h3>
@@ -420,6 +448,12 @@
                         {
                             <p>اجتزت التقييم بنجاح بدرجة <bdi dir="ltr">@quiz.Best.Percentage.ToString("0.#")%</bdi>.</p>
                             <a class="wl-btn wl-btn-primary wl-btn-lg" asp-controller="Assessments" asp-action="Result" asp-route-id="@quiz.Best.Id">عرض نتيجتك في التقييم <i class="bi bi-award"></i></a>
+                        }
+                        else if (quiz.CanStart && ackPending)
+                        {
+                            <p>@quiz.QuestionCount أسئلة · درجة النجاح @quiz.Assessment.PassingPercentage%</p>
+                            <button type="button" class="wl-btn wl-btn-primary wl-btn-lg" aria-disabled="true" disabled>إنهاء المادة والانتقال إلى التقييم <i class="bi bi-arrow-left"></i></button>
+                            <small>سجّل إقرار القراءة والتعلم أعلاه أولًا.</small>
                         }
                         else if (quiz.CanStart)
                         {

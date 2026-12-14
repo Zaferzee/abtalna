@@ -35,7 +35,7 @@ No text, image, logo or design from any source is copied. All scenarios, names a
 |---|---|---|---|---|---|---|---|---|
 | 1 | **Decision moment**: commit to a first instinct before any teaching | 5 | 5 | 5 | 5 | 5 | 5 | ✔ stage 1 |
 | 2 | **Consequence replay** of the learner's own choice, plus the better path | 5 | 5 | 5 | 5 | 4 | 4 | ✔ stage 3 |
-| 3 | **Evidence hunt** with normal decoys (skill, not clicking everything) | 5 | 4 | 5 | 4 | 4 | 5 | ✔ stage 2 |
+| 3 | **Evidence hunt** on clearly marked parts of a real email | 5 | 4 | 5 | 4 | 4 | 5 | ✔ stage 2 |
 | 4 | **Hover/focus to reveal** the real sender and link destination (a real-client habit) | 5 | 4 | 5 | 5 | 5 | 5 | ✔ stage 2 |
 | 5 | **Link anatomy**: read the domain from its end, including the learner's own wrong pick | 5 | 4 | 4 | 4 | 5 | 5 | ✔ stage 4 |
 | 6 | **Multi-channel transfer**: QR poster, link and work chat (a compromised colleague) | 5 | 5 | 5 | 4 | 4 | 5 | ✔ stage 4 |
@@ -46,7 +46,7 @@ No text, image, logo or design from any source is copied. All scenarios, names a
 
 ## 2. The creative concept: «لحظة القرار» — you are the employee
 
-- **What the learner sees.** The opening is an over-the-shoulder view: a Saudi employee (shemagh and agal) in an office overlooking the Riyadh skyline at dusk. In front of him is a **real, interactive email client**, not a picture of one. The learner is placed in his seat at 10:24, 35 minutes before a meeting.
+- **What the learner sees.** The opening follows the approved reference composition: the title and four decisions on one side; on the other, a photograph of a Saudi employee at his desk, with a **real email client** (HTML, not a picture) placed over the edge of the photo. The palette is formal: navy, white, one green accent for actions and progress, and red only for danger.
 - **The core move.** The learner commits to a first instinct with no answer revealed. They investigate the message themselves. Then they **watch what their own decision would have caused**: minute by minute, with their account then sending the same message to 86 colleagues. The scene then rewinds to show how verifying and reporting protects those same colleagues.
 - **Transfer.** Stage 4 changes channel (a QR poster, a link, a work chat), so the rule is learned as a principle, not as "this one email".
 - **The close.** A three-step rule the employee can recall in one second.
@@ -57,10 +57,10 @@ No text, image, logo or design from any source is copied. All scenarios, names a
 | Stage | What the learner does | Why |
 |---|---|---|
 | 1. لحظة القرار | Reads the email in the scene and picks one of 4 plausible actions (radiogroup; arrow keys work). No answer is revealed yet. | The commitment makes the consequence personal (decision-based learning). |
-| 2. التحقيق | Inspects the real email. Hovering or focusing reveals the true sender (`jiha-gov.com`) and link destination (status bar). 5 risk indicators (spoofed sender, urgency, secrecy, login link, `.pdf.htm` attachment) and 2 normal decoys. An evidence notebook explains each indicator and "how to check". The learner can continue after 3; a reveal is offered after 2 picks. | Builds the observation habit. The decoys prevent "click everything". |
+| 2. التحقيق | Inspects the real email. Hovering or focusing reveals the true sender (`jiha-gov.com`) and link destination (status bar). The 5 inspectable parts (spoofed sender, urgency, secrecy, login link, `.pdf.htm` attachment) are marked with a dashed outline, so it is clear what to inspect. An evidence notebook explains each indicator and "how to check". The learner can continue after 3; a reveal is offered after 2 picks. | Builds the observation habit, simply. |
 | 3. الأثر | A replay of their own choice: link, reply or attachment each has its own opening step. Credentials go to a fake page, the attacker gets in, and the mail spreads to 86 colleagues. Then the better path: verify by a known number, report, domain blocked, 86 colleagues protected. Both paths can then be compared. | Learn from the mistake without shame (NIST: non-punitive). Reporting is shown as protecting others. |
 | 4. التحدي | Three different situations: a QR poster ("scan before opening" reveals the URL), "which link really belongs to jiha.gov.sa?" with link anatomy, and a real colleague's (compromised) chat account asking for a verification code. Each gets a verdict, an explanation and a rule. | Transfer to other channels and harder cases. |
-| 5. الخلاصة | توقّف — تحقّق — بلّغ, each with a one-second question. The training summary (first decision, indicators, cases) is clearly marked as not part of the official grade. The **«إنهاء المادة والانتقال إلى التقييم»** button posts to the existing assessment Start (it becomes "continue" or "view result" according to the learner's real status). | A memorable takeaway, then the official assessment. |
+| 5. الخلاصة | توقّف — تحقّق — بلّغ, each with a one-second question. The **regulatory reference**: ECC-2:2024 control **1-10-3-1**, with its official Arabic text (verified from the NCA PDF) and «ما المطلوب منك». The **reading-and-learning acknowledgment** (the item's real acknowledgment, recorded with date and time and shown in reports) is shown when the item requires it; the assessment waits for it. The training summary (first decision, indicators, cases) is clearly marked as not part of the official grade. The **«إنهاء المادة والانتقال إلى التقييم»** button posts to the existing assessment Start (it becomes "continue" or "view result" according to the learner's real status). | A memorable takeaway, then the official assessment. |
 
 ## 4. Engine and integration
 
@@ -71,7 +71,7 @@ No text, image, logo or design from any source is copied. All scenarios, names a
   - `Views/Content/Experiences/_Phishing.cshtml`: the lesson markup (real components; the email helper is reused in stages 1 and 2).
   - `wwwroot/js/waei-lab.js`: the engine, with no dependencies. It handles stages, the step bar, focus, live announcements, persistence and five reusable components: `decision`, `investigate`, `consequence`, `challenge`, `reinforce`.
   - `wwwroot/css/waei-lab.css`: the design system (`wl-` prefix, RTL first).
-  - `wwwroot/img/waei/phishing/opening-scene.svg`: an original static illustration, generated by `tools/waei-art/opening_scene.py`.
+  - `wwwroot/img/waei/phishing/employee-desk.jpg`: the opening photograph (see section 7).
 - **Adding another experience.** Write a partial with `data-wl-stage` sections that use the existing components, and add a line to `InteractiveLessons`. There is no authoring platform, by design.
 - **Training state.** It lives in `localStorage` only (`waei-lab:v1:{userId}:{contentId}:{version}`). It survives a reload and back-navigation, and is never sent to the server. **Official results are untouched.** The lesson creates no attempt, acknowledgment or completion; the official assessment starts only through the existing `POST /Assessments/Start/{id}`, which still enforces visibility, attempts and the acknowledgment gate.
 - **Preview.** An administrator viewing an unpublished item gets the experience in preview mode, and the assessment button is disabled.
@@ -98,13 +98,14 @@ No text, image, logo or design from any source is copied. All scenarios, names a
 | Area | Result |
 |---|---|
 | Integration tests | `InteractiveLessonTests`: experience only for AWT-002; text mode; other items unchanged; viewing records nothing; the final button starts the official assessment; continue and result states; the report shows the pass; preview for unpublished items, 404 for employees. `StarterContentPackTests` was updated for the text-mode reader. |
-| Browser acceptance | `tests/ui/interactive-phishing-acceptance.mjs`, 31 checks: keyboard-only use, reload persistence, navigation, the safe path then what-if, decoys, gates, link anatomy, summary accuracy, the official Start → Take hand-off, reduced motion, four viewports, no external request, no console error. |
+| Browser acceptance | `tests/ui/interactive-phishing-acceptance.mjs`, 33 checks: keyboard-only use, reload persistence, navigation, the safe path then what-if, gates, the control text, the acknowledgment before the assessment, link anatomy, summary accuracy, the official Start → Take hand-off, reduced motion, four viewports, no external request, no console error. |
 
 ## 7. Assets and known limitations
 
 | Topic | Detail |
 |---|---|
-| **Illustration, not photography** | No image-generation tool was available in this environment, and stock-photo sites were not reachable. Licensing of identifiable people would also need checking. The opening scene is therefore an original vector illustration. A licensed photograph or approved AI artwork can replace it later at `wwwroot/img/waei/phishing/` without code changes (same file name, or update the `src` in `_Phishing.cshtml`). Keep the employee on the right third and the left side calm for the email. |
+| **Opening photograph** | `employee-desk.jpg` (400×606) is cropped from the reference image provided by the product owner, which they approved as suitable. Replace it with the high-resolution original, or another approved photo, under the same file name (portrait, face in the upper middle) for sharper display on large screens. |
+| **Reading-and-learning acknowledgment** | It uses the item's existing acknowledgment. An administrator enables it for AWT-002 in Content Management → edit → Acknowledgment. Suggested text: «أقر بأنني اطلعت على مادة «قبل أن تضغط… تحقق» وتعلمت خطوات التعامل الآمن مع البريد الإلكتروني ورسائل التصيد: توقّف، تحقّق، بلّغ.» When it is not enabled, administrators see a hint in stage 5. |
 | **Previous attempts (v1–v3)** | The v3 hero image `phishing-hero-saudi-v2.webp` is an undecodable WebP (15 KB, VP8 header, decoding fails in ffmpeg and Pillow), which explains the missing image. The CSS was layered patches over the application shell (a `learning-mode` body class). v4 uses a dedicated layout and a clean component system instead, and keeps none of that code. |
 | **Training state** | Stored per browser. On another device the learner starts the lesson again; official results are never affected. |
 | **Pre-existing test failure** | `StarterContentPackTests.Foundation_v2_upgrade_refreshes_only_content_and_preserves_assessments` also fails on the untouched base branch (`claude/microlearning-foundation-v2`). It checks AWT-003's body for text that is only in its title. Unrelated to this change. |
