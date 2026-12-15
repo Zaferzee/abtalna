@@ -10,10 +10,11 @@ public static class InteractiveLessons
 {
     private static readonly Dictionary<string, string> ByStarterCode = new(StringComparer.Ordinal)
     {
-        ["AWT-002"] = "phishing",
+        ["AWT-002"] = "Phishing",
+        ["AWT-001"] = "AcceptableUse",
     };
 
-    /// <summary>The experience key of a starter-pack item, or null when it uses the standard reader.</summary>
+    /// <summary>The experience (its view under Views/Content/Experiences/_{name}) of a starter-pack item, or null for the standard reader.</summary>
     public static string? ExperienceFor(string? starterCode) =>
         starterCode != null && ByStarterCode.TryGetValue(starterCode, out var key) ? key : null;
 }

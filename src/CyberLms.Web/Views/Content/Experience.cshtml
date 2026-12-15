@@ -4,4 +4,4 @@
     ViewData["Title"] = Model.Content.Title;
     var experience = (string)ViewData["Experience"]!;
 }
-<partial name="Experiences/_@(char.ToUpperInvariant(experience[0]) + experience[1..])" model="Model" />
+<partial name="Experiences/_@experience" model="Model" />

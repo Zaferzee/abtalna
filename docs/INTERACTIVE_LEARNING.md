@@ -1,4 +1,4 @@
-# WAEI Interactive Learning Engine — AWT-002 «قبل أن تضغط… تحقّق» (v4)
+# WAEI Interactive Learning Engine — AWT-002 «قبل أن تضغط… تحقّق» and AWT-001 «يومك مع أصول الجهة»
 
 AWT-002 (التصيد الإلكتروني) is rebuilt as a five-stage interactive experience. It is still **the same content item**: id, owner,
 entity targeting, authorization, assessment, attempts, results and reports are unchanged. Only the employee page renders
@@ -60,7 +60,7 @@ No text, image, logo or design from any source is copied. All scenarios, names a
 | 2. التحقيق | Inspects the real email. Hovering or focusing reveals the true sender (`jiha-gov.com`) and link destination (status bar). The 5 inspectable parts (spoofed sender, urgency, secrecy, login link, `.pdf.htm` attachment) are marked with a dashed outline, so it is clear what to inspect. An evidence notebook explains each indicator and "how to check". The learner can continue after 3; a reveal is offered after 2 picks. | Builds the observation habit, simply. |
 | 3. الأثر | A replay of their own choice: link, reply or attachment each has its own opening step. Credentials go to a fake page, the attacker gets in, and the mail spreads to 86 colleagues. Then the better path: verify by a known number, report, domain blocked, 86 colleagues protected. Both paths can then be compared. | Learn from the mistake without shame (NIST: non-punitive). Reporting is shown as protecting others. |
 | 4. التحدي | Three different situations: a QR poster ("scan before opening" reveals the URL), "which link really belongs to jiha.gov.sa?" with link anatomy, and a real colleague's (compromised) chat account asking for a verification code. Each gets a verdict, an explanation and a rule. | Transfer to other channels and harder cases. |
-| 5. الخلاصة | توقّف — تحقّق — بلّغ, each with a one-second question. The **regulatory reference**: ECC-2:2024 control **1-10-3-1**, with its official Arabic text (verified from the NCA PDF) and «ما المطلوب منك». The **reading-and-learning acknowledgment** (the item's real acknowledgment, recorded with date and time and shown in reports) is shown when the item requires it; the assessment waits for it. The training summary (first decision, indicators, cases) is clearly marked as not part of the official grade. The **«إنهاء المادة والانتقال إلى التقييم»** button posts to the existing assessment Start (it becomes "continue" or "view result" according to the learner's real status). | A memorable takeaway, then the official assessment. |
+| 5. الخلاصة | توقّف — تحقّق — بلّغ, each with a one-second question. The **reading-and-learning acknowledgment** (the item's real acknowledgment, recorded with date and time and shown in reports) is shown when the item requires it; the assessment waits for it. The training summary (first decision, indicators, cases) is clearly marked as not part of the official grade. The **«إنهاء المادة والانتقال إلى التقييم»** button posts to the existing assessment Start (it becomes "continue" or "view result" according to the learner's real status). | A memorable takeaway, then the official assessment. |
 
 ## 4. Engine and integration
 
@@ -72,10 +72,28 @@ No text, image, logo or design from any source is copied. All scenarios, names a
   - `wwwroot/js/waei-lab.js`: the engine, with no dependencies. It handles stages, the step bar, focus, live announcements, persistence and five reusable components: `decision`, `investigate`, `consequence`, `challenge`, `reinforce`.
   - `wwwroot/css/waei-lab.css`: the design system (`wl-` prefix, RTL first).
   - `wwwroot/img/waei/phishing/employee-desk.jpg`: the opening photograph (see section 7).
+  - `Views/Content/Experiences/_LabHeader.cshtml`, `_LabAck.cshtml`, `_LabAssessment.cshtml`: shared by every experience (header and steps; the reading-and-learning acknowledgment; the hand-off to the official assessment).
+  - `Views/Content/Experiences/_AcceptableUse.cshtml`: AWT-001 (section 8).
+  - `Services/ControlTexts.cs`: the official Arabic wording of the referenced ECC controls, **for administrators only** (see below).
 - **Adding another experience.** Write a partial with `data-wl-stage` sections that use the existing components, and add a line to `InteractiveLessons`. There is no authoring platform, by design.
 - **Training state.** It lives in `localStorage` only (`waei-lab:v1:{userId}:{contentId}:{version}`). It survives a reload and back-navigation, and is never sent to the server. **Official results are untouched.** The lesson creates no attempt, acknowledgment or completion; the official assessment starts only through the existing `POST /Assessments/Start/{id}`, which still enforces visibility, attempts and the acknowledgment gate.
 - **Preview.** An administrator viewing an unpublished item gets the experience in preview mode, and the assessment button is disabled.
 - **Security.** The page has no inline script (CSP-compatible), no external resource and no real link (the phishing link, attachment and login page are inert simulations). There are no input fields, so nothing is collected.
+
+## 4a. Control references: administrators only
+
+Employees never see control numbers or their text. When an administrator adds or edits a starter item in the authoring wizard, the header shows the starter code, the guidance reference and a collapsible **«دليل المرجع التنظيمي (للمسؤول فقط · لا يظهر للموظفين)»** panel.
+
+The panel gives the official Arabic wording of each referenced control. The wording was verified visually against the official NCA PDF (ECC-2:2024, Arabic), because its text layer cannot be extracted. Verified controls:
+
+| Control | Topic |
+|---|---|
+| 1-10-1 | Awareness program delivered through multiple channels |
+| 1-10-3 / 1-10-3-1 | Email and phishing |
+| 2-1-3 | Acceptable use policy: defined, documented, approved and published |
+| 2-1-4 | Acceptable use policy: applied |
+
+Any other reference is shown by its number alone, with a pointer to the official document.
 
 ## 5. Accessibility
 
@@ -109,3 +127,35 @@ No text, image, logo or design from any source is copied. All scenarios, names a
 | **Previous attempts (v1–v3)** | The v3 hero image `phishing-hero-saudi-v2.webp` is an undecodable WebP (15 KB, VP8 header, decoding fails in ffmpeg and Pillow), which explains the missing image. The CSS was layered patches over the application shell (a `learning-mode` body class). v4 uses a dedicated layout and a clean component system instead, and keeps none of that code. |
 | **Training state** | Stored per browser. On another device the learner starts the lesson again; official results are never affected. |
 | **Pre-existing test failure** | `StarterContentPackTests.Foundation_v2_upgrade_refreshes_only_content_and_preserves_assessments` also fails on the untouched base branch (`claude/microlearning-foundation-v2`). It checks AWT-003's body for text that is only in its title. Unrelated to this change. |
+
+## 8. AWT-001 «يومك مع أصول الجهة» (acceptable use)
+
+**Concept.** A different format from the phishing lesson. The employee lives through one ordinary working day in **six moments**, each on a realistic screen:
+
+| Time | Moment | Screen |
+|---|---|---|
+| 08:10 | Leaving an unlocked computer | Spreadsheet |
+| 09:30 | A "free" program asks for administrator rights | Installation prompt |
+| 11:00 | A trusted colleague asks for the password before your leave | Chat |
+| 12:40 | The security tool slows the presentation | Security tool alert |
+| 14:15 | Emailing a work file to a personal address | Compose window |
+| 18:30 | Your son wants the work laptop | Home chat |
+
+**How a moment works.** The employee decides and sees the effect immediately. A wrong choice is explained in one or two lines and can be retried, without penalty. Every correct decision adds a first-person commitment («أقفل شاشتي…») to their charter.
+
+**The charter.** The day ends with **«ميثاق الاستخدام الآمن لأصول الجهة»**, written in the employee's name with the six commitments they built, plus a reporting commitment. They **sign** it through the item's real acknowledgment, which is recorded with date and time and appears in the acknowledgment report. The official assessment follows.
+
+The lesson has three stages (البداية، يومك، ميثاقك), so it is short and simple.
+
+**Mapping.** The guidance reference for administrators is ECC 2-1-3 and 2-1-4: the entity defines, publishes and applies its acceptable use policy. The employee's signature is the evidence that the policy was communicated and accepted. The commitments follow POL-001 (the acceptable use policy template), which the organization reviews and approves.
+
+**Enable the signature.** In Content Management → AWT-001 → Acknowledgment, choose "required". Suggested text: «أقر بأنني اطلعت على ميثاق الاستخدام الآمن لأصول الجهة، وألتزم بما ورد فيه وبسياسة الاستخدام المقبول المعتمدة في الجهة.»
+
+**Verification.**
+
+| Check | Result |
+|---|---|
+| Integration tests | `InteractiveLessonTests`: the day, the charter, no control reference on the employee page, the signature recorded and unlocking the assessment, the official wording on the administrator's page. |
+| Browser acceptance | `tests/ui/acceptable-use-acceptance.mjs`, 22 checks: the administrator enables the signature through the wizard; keyboard use; wrong decision, then retry; persistence across a reload; the day track; the charter in the employee's name; signing; the acknowledgment report; the official Start → Take hand-off; 1920/1440/768/390 without overflow; no external request; no console error. |
+| Screenshots | [screenshots/acceptable-use-v1](screenshots/acceptable-use-v1/) |
+

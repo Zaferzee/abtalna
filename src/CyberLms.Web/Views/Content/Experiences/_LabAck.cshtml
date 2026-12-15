@@ -1,0 +1,38 @@
+@* Reading-and-learning acknowledgment of the content item (the existing acknowledgment: recorded with date/time, reported,
+   and required before the official assessment when the item requires it). Administrators see a hint when it is not enabled. *@
+@model ContentDetailsVm
+@{
+    var c = Model.Content;
+    var b = Brand.Current;
+    var quiz = Model.Related.FirstOrDefault();
+    var live = Model.Interactive && !Model.Preview;
+    var ackRequired = c.RequiresAcknowledgment;
+    var acked = Model.Ack != null;
+    var ackPending = live && ackRequired && !acked;
+    var isAdmin = await Access.IsAdminAsync();
+    var heading = ViewData["LabAckTitle"] as string ?? "إقرار القراءة والتعلم";
+    var button = ViewData["LabAckButton"] as string ?? "تسجيل الإقرار";
+}
+@if (ackRequired && live)
+{
+    <section class="wl-ack @(acked ? "is-done" : "")" id="sec-ack" aria-labelledby="wl-ack-h">
+        @if (acked)
+        {
+            <h3 id="wl-ack-h"><i class="bi bi-check-circle-fill"></i> @(Model.JustAcknowledged ? "تم تسجيل إقرارك بنجاح" : "تم إقرارك بالقراءة والتعلم")</h3>
+            <p>بتاريخ <bdi dir="ltr">@Time.Format(Model.Ack!.AcknowledgedAt)</bdi>. يظهر الإقرار لمسؤولي الجهة في التقارير.</p>
+        }
+        else
+        {
+            <h3 id="wl-ack-h"><i class="bi bi-pen"></i> @heading</h3>
+            <form method="post" asp-controller="Content" asp-action="Acknowledge" asp-route-id="@c.Id" class="wl-ack-form">
+                <label class="wl-ack-check"><input type="checkbox" required /> <span>@Model.AckText</span></label>
+                <button class="wl-btn wl-btn-primary">@button <i class="bi bi-check2"></i></button>
+            </form>
+            <p class="wl-ack-note">يُسجَّل الإقرار بالتاريخ والوقت، ويلزم قبل الانتقال إلى التقييم.</p>
+        }
+    </section>
+}
+else if (!ackRequired && isAdmin)
+{
+    <p class="wl-admin-note"><i class="bi bi-info-circle"></i> للمسؤولين: إقرار القراءة والتعلم غير مفعّل لهذه المادة. يمكن تفعيله من «إدارة المحتوى ← تعديل المادة ← الإقرار»، وسيظهر هنا تلقائيًا قبل التقييم.</p>
+}

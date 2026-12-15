@@ -139,6 +139,13 @@
 .ref-chip { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .t-refs { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .35rem; } .t-refs .ref-chip { font-size: .72rem; padding: .1rem .55rem; }
 .starter-ref { display: flex; flex-wrap: wrap; gap: .4rem; }
+.ref-guide { max-width: 52rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); padding: .5rem .9rem; font-size: .9rem; }
+.ref-guide summary { cursor: pointer; font-weight: 600; color: var(--primary-700); }
+.ref-guide-src { color: var(--color-muted); margin: .5rem 0 .3rem; font-size: .82rem; }
+.ref-guide dl { display: grid; grid-template-columns: auto 1fr; gap: .45rem .8rem; margin: 0; }
+.ref-guide dt { font-weight: 700; color: var(--color-success, #198754); white-space: nowrap; }
+.ref-guide dd { margin: 0; line-height: 1.8; }
+.ref-guide-parent { display: block; color: var(--color-muted); }
 .type-1 { --tc: var(--warning-ink); --tc-bg: var(--warning-bg); } .type-2 { --tc: var(--primary-700); --tc-bg: var(--primary-50); } .type-3 { --tc: var(--accent-600); --tc-bg: var(--accent-50); }
 .type-4 { --tc: #6b3fb0; --tc-bg: #f1ebfb; } .type-5 { --tc: var(--neutral-ink); --tc-bg: var(--neutral-bg); } .type-6 { --tc: var(--neutral-ink); --tc-bg: var(--color-surface-alt); }
 .type-7 { --tc: #8a3b12; --tc-bg: #fbeee6; } .type-8 { --tc: #23607a; --tc-bg: #e5f3f8; }

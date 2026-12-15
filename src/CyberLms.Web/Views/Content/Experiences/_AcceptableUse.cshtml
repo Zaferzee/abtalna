@@ -1,0 +1,249 @@
+@model ContentDetailsVm
+@*
+  AWT-001 «الاستخدام الآمن لأصول الجهة» — interactive experience (WAEI Interactive Learning Engine).
+  «يومك مع أصول الجهة»: one ordinary working day in six moments, each on a realistic screen. Every decision shows its effect at
+  once; a wrong choice is explained and can be retried; every correct decision adds a commitment to the employee's own charter,
+  which they sign at the end through the content item's acknowledgment, before the official assessment.
+  Everything is a simulation inside the page: nothing is installed, sent or collected. Names and addresses are fictional.
+*@
+@{
+    var c = Model.Content;
+    var b = Brand.Current;
+    var uid = User.UserId();
+    var me = User.FindFirst("display_name")?.Value ?? User.Identity?.Name ?? "";
+    var stateKey = $"waei-lab:v1:{uid}:{c.Id}:{c.Version}";
+    var live = Model.Interactive && !Model.Preview;
+    string[] stepNames = ["البداية", "يومك", "ميثاقك"];
+    var moments = new[]
+    {
+        (Time: "08:10", Place: "المكتب", Rule: "أقفل شاشتي كلما ابتعدت عن جهازي، ولو لدقائق."),
+        (Time: "09:30", Place: "المكتب", Rule: "لا أثبّت برنامجًا أو إضافة إلا من القنوات المعتمدة في الجهة."),
+        (Time: "11:00", Place: "المحادثة", Rule: "حسابي وكلمة مروري لي وحدي، ولا أشاركهما مع أحد."),
+        (Time: "12:40", Place: "قبل العرض", Rule: "لا أعطّل أدوات الحماية، وأبلّغ عن أي مشكلة بدلًا من تجاوزها."),
+        (Time: "14:15", Place: "البريد", Rule: "لا أنقل بيانات الجهة إلى بريد أو تخزين أو تطبيق شخصي."),
+        (Time: "18:30", Place: "المنزل", Rule: "جهاز العمل للعمل فقط، ولا يستخدمه غيري."),
+    };
+}
+<div class="wl-app wl-aup" data-wl data-wl-key="@stateKey" data-wl-live-mode="@(live ? "live" : "preview")">
+    @{ ViewData["LabTopic"] = "الاستخدام الآمن لأصول الجهة · AWT-001"; ViewData["LabSteps"] = stepNames; }
+    <partial name="Experiences/_LabHeader" model="Model" />
+
+    <main id="wl-main" class="wl-main" tabindex="-1">
+        @* ============================================================ 1. the day ahead *@
+        <section class="wl-stage wl-s1" data-wl-stage="1" aria-labelledby="wl-a1-h">
+            <div class="wl-s1-grid">
+                <div class="wl-s1-copy">
+                    <span class="wl-kicker"><i class="bi bi-laptop"></i> الاستخدام الآمن لأصول الجهة</span>
+                    <h1 id="wl-a1-h" tabindex="-1">يومك مع <em>أصول الجهة</em></h1>
+                    <p class="wl-lead">جهازك وحسابك وأدواتك أمانة بين يديك. عِش يوم عمل عاديًا، واتخذ قرارك في ستة مواقف قصيرة.</p>
+                    <ul class="wl-how">
+                        <li><i class="bi bi-hand-index"></i><span><strong>تقرّر</strong> كما تتصرف فعلًا</span></li>
+                        <li><i class="bi bi-eye"></i><span><strong>ترى الأثر</strong> فورًا، ويمكنك المحاولة مرة أخرى</span></li>
+                        <li><i class="bi bi-journal-check"></i><span><strong>تبني ميثاقك</strong> من قراراتك الصحيحة</span></li>
+                    </ul>
+                    <div class="wl-s1-foot">
+                        <p class="wl-hint">ست دقائق تقريبًا.</p>
+                        <button type="button" class="wl-btn wl-btn-primary wl-btn-lg" data-wl-next>ابدأ يومك <i class="bi bi-arrow-left"></i></button>
+                    </div>
+                </div>
+                <div class="wl-s1-visual">
+                    <figure class="wl-photo"><img src="~/img/waei/phishing/employee-desk.jpg" alt="موظف سعودي في مكتبه أمام حاسب العمل" /></figure>
+                    <div class="wl-monitor">
+                        <article class="wl-agenda" aria-label="جدول اليوم">
+                            <header><i class="bi bi-calendar3"></i><div><strong>جدول اليوم</strong><small>يوم عمل عادي</small></div></header>
+                            <ol>
+                                @foreach (var m in moments)
+                                {
+                                    <li><time dir="ltr">@m.Time</time><span>@m.Place</span><i class="bi bi-question-circle" aria-hidden="true"></i></li>
+                                }
+                            </ol>
+                        </article>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        @* ============================================================ 2. the day: six moments *@
+        <section class="wl-stage wl-a2" data-wl-stage="2" data-wl-component="day" hidden aria-labelledby="wl-a2-h">
+            <div class="wl-wrap">
+                <header class="wl-day-head">
+                    <h2 id="wl-a2-h" tabindex="-1">يومك</h2>
+                    <ol class="wl-day-track" aria-label="مواقف اليوم">
+                        @for (var i = 0; i < moments.Length; i++)
+                        {
+                            <li><button type="button" class="wl-stop" data-wl-stop="@(i + 1)" disabled aria-label="الموقف @(i + 1): @moments[i].Time @moments[i].Place"><span class="wl-stop-dot" aria-hidden="true"></span><time dir="ltr">@moments[i].Time</time></button></li>
+                        }
+                    </ol>
+                    <span class="wl-charter-count"><i class="bi bi-journal-check"></i> ميثاقك <b><bdi data-wl-rules>0</bdi> / 6</b></span>
+                </header>
+
+                @* 1. 08:10 — an unlocked screen *@
+                <article class="wl-moment" data-wl-moment="1" data-answer="lock" data-rule="@moments[0].Rule" aria-labelledby="wl-m1-h">
+                    <div class="wl-scene-ui wl-screen">
+                        <div class="wl-screen-bar"><span></span><span></span><span></span><b dir="ltr">ميزانية_الإدارة_2027.xlsx</b></div>
+                        <div class="wl-sheet" aria-hidden="true">@for (var r = 0; r < 7; r++) { <div>@for (var k = 0; k < 5; k++) { <span></span> }</div> }</div>
+                        <div class="wl-screen-tag"><i class="bi bi-unlock"></i> الجهاز مفتوح · لا أحد أمامه</div>
+                    </div>
+                    <div class="wl-moment-body">
+                        <span class="wl-moment-time"><i class="bi bi-clock"></i> <bdi dir="ltr">08:10</bdi> · المكتب</span>
+                        <h3 id="wl-m1-h">ستغيب عشر دقائق لاجتماع قصير، وملف الميزانية مفتوح على شاشتك.</h3>
+                        <div class="wl-opts" role="group" aria-labelledby="wl-m1-h">
+                            <button type="button" class="wl-opt" data-opt="leave" data-why="المكتب ليس مكانًا مغلقًا: يمكن لأي زائر أو عامل نظافة أو زميل أن يطّلع على الملف، أو يستخدم الجهاز باسمك.">أتركه مفتوحًا، فالمكتب آمن</button>
+                            <button type="button" class="wl-opt" data-opt="monitor" data-why="إطفاء الشاشة يخفي الصورة فقط، والجهاز يبقى مفتوحًا ويعمل باسمك لمن يحرّك الفأرة.">أطفئ الشاشة فقط</button>
+                            <button type="button" class="wl-opt" data-opt="lock" data-why="القفل يحمي الملف والحساب معًا، ويستغرق ثانية واحدة: مفتاح Windows + L.">أقفل الجهاز (Windows + L)</button>
+                        </div>
+                        <div class="wl-outcome" data-wl-outcome hidden></div>
+                    </div>
+                </article>
+
+                @* 2. 09:30 — a "free" program asks for administrator rights *@
+                <article class="wl-moment" data-wl-moment="2" data-answer="request" data-rule="@moments[1].Rule" hidden aria-labelledby="wl-m2-h">
+                    <div class="wl-scene-ui wl-uac" role="img" aria-label="نافذة طلب صلاحيات تثبيت برنامج (محاكاة)">
+                        <div class="wl-uac-top"><i class="bi bi-shield-exclamation"></i> التحكم في حساب المستخدم</div>
+                        <p class="wl-uac-q">هل تريد السماح لهذا التطبيق بإجراء تغييرات على جهازك؟</p>
+                        <div class="wl-uac-app"><i class="bi bi-file-earmark-arrow-down"></i><div><strong dir="ltr">PDF Converter Pro</strong><small>الناشر: غير معروف</small><small dir="ltr">free-pdf-tools.net</small></div></div>
+                        <div class="wl-uac-btns"><span>نعم</span><span>لا</span></div>
+                    </div>
+                    <div class="wl-moment-body">
+                        <span class="wl-moment-time"><i class="bi bi-clock"></i> <bdi dir="ltr">09:30</bdi> · المكتب</span>
+                        <h3 id="wl-m2-h">تحتاج تحويل ملف بسرعة، ووجدت برنامجًا مجانيًا يطلب صلاحيات التثبيت.</h3>
+                        <div class="wl-opts" role="group" aria-labelledby="wl-m2-h">
+                            <button type="button" class="wl-opt" data-opt="install" data-why="برنامج من ناشر غير معروف قد يحمل برمجيات ضارة، ومنحه صلاحيات التثبيت يعطيه تحكمًا في جهاز العمل.">أثبّته، فهو مجاني ومشهور</button>
+                            <button type="button" class="wl-opt" data-opt="request" data-why="القناة المعتمدة توفر أداة آمنة أو بديلًا مرخّصًا، وتبقى الأجهزة ضمن نطاق الحماية.">ألغي التثبيت، وأطلب أداة معتمدة من الدعم الفني</button>
+                            <button type="button" class="wl-opt" data-opt="personal" data-why="نقل ملفات العمل إلى جهاز شخصي يخرجها من نطاق حماية الجهة، والمشكلة نفسها تنتقل إلى جهاز آخر.">أثبّته على جهازي الشخصي وأنقل الملف إليه</button>
+                        </div>
+                        <div class="wl-outcome" data-wl-outcome hidden></div>
+                    </div>
+                </article>
+
+                @* 3. 11:00 — a colleague asks for the password *@
+                <article class="wl-moment" data-wl-moment="3" data-answer="delegate" data-rule="@moments[2].Rule" hidden aria-labelledby="wl-m3-h">
+                    <div class="wl-scene-ui wl-chat">
+                        <div class="wl-chat-head"><span class="wl-avatar wl-avatar-sm" aria-hidden="true">س</span><div><strong>سارة العتيبي</strong><small>الموارد البشرية · متصلة</small></div></div>
+                        <div class="wl-bubble">صباح الخير، عندك إجازة من بكرة صح؟</div>
+                        <div class="wl-bubble">عطني كلمة مرور حسابك عشان أتابع طلباتك وما تتأخر 🙏</div>
+                    </div>
+                    <div class="wl-moment-body">
+                        <span class="wl-moment-time"><i class="bi bi-clock"></i> <bdi dir="ltr">11:00</bdi> · المحادثة</span>
+                        <h3 id="wl-m3-h">زميلة موثوقة تطلب كلمة مرورك لتتابع عملك أثناء إجازتك.</h3>
+                        <div class="wl-opts" role="group" aria-labelledby="wl-m3-h">
+                            <button type="button" class="wl-opt" data-opt="share" data-why="كل ما يتم بحسابك يُنسب إليك، حتى لو فعله غيرك. ومشاركة كلمة المرور تُضعف الرقابة على الحساب.">أعطيها كلمة المرور، فهي زميلة موثوقة</button>
+                            <button type="button" class="wl-opt" data-opt="change" data-why="تغيير كلمة المرور بعد العودة لا يلغي ما قد يحدث خلال الإجازة باسمك، ولا يغيّر أن بيانات حسابك صارت عند غيرك.">أعطيها إياها، ثم أغيّرها بعد عودتي</button>
+                            <button type="button" class="wl-opt" data-opt="delegate" data-why="منح الصلاحية عبر الإجراء المعتمد يُنجز العمل، ويبقى كل شخص مسؤولًا عن حسابه.">أعتذر، وأطلب من مديري منحها صلاحية عبر الإجراء المعتمد</button>
+                        </div>
+                        <div class="wl-outcome" data-wl-outcome hidden></div>
+                    </div>
+                </article>
+
+                @* 4. 12:40 — the security tool slows the presentation down *@
+                <article class="wl-moment" data-wl-moment="4" data-answer="report" data-rule="@moments[3].Rule" hidden aria-labelledby="wl-m4-h">
+                    <div class="wl-scene-ui wl-av" role="img" aria-label="تنبيه أداة الحماية (محاكاة)">
+                        <div class="wl-av-head"><i class="bi bi-shield-check"></i><strong>أداة الحماية</strong><small>مُدارة من الجهة</small></div>
+                        <p>فحص مجدول قيد التشغيل… قد يتأثر أداء الجهاز مؤقتًا.</p>
+                        <div class="wl-av-bar"><span></span></div>
+                        <div class="wl-av-toggle"><span>إيقاف الحماية مؤقتًا</span><span class="wl-switch" aria-hidden="true"></span></div>
+                    </div>
+                    <div class="wl-moment-body">
+                        <span class="wl-moment-time"><i class="bi bi-clock"></i> <bdi dir="ltr">12:40</bdi> · قبل العرض</span>
+                        <h3 id="wl-m4-h">أمامك عرض بعد ربع ساعة، وأداة الحماية تبطئ الجهاز بفحص مجدول.</h3>
+                        <div class="wl-opts" role="group" aria-labelledby="wl-m4-h">
+                            <button type="button" class="wl-opt" data-opt="pause" data-why="إيقاف الحماية «مؤقتًا» يترك الجهاز مكشوفًا في وقت لا تعرف ما يصل إليه فيه، وكثيرًا ما يُنسى إعادة تشغيلها.">أوقف الحماية حتى أنتهي من العرض</button>
+                            <button type="button" class="wl-opt" data-opt="report" data-why="الفحص ينتهي وحده، والدعم الفني يستطيع جدولته في وقت أنسب. المشكلة تُحل دون تعطيل الحماية.">أتركها تعمل، وأبلّغ الدعم الفني إن تكرر البطء</button>
+                            <button type="button" class="wl-opt" data-opt="remove" data-why="إزالة أداة الحماية تتجاوز ضابطًا أمنيًا للجهة، وتترك الجهاز بلا حماية تمامًا.">أزيل الأداة، فالجهاز يعمل جيدًا بدونها</button>
+                        </div>
+                        <div class="wl-outcome" data-wl-outcome hidden></div>
+                    </div>
+                </article>
+
+                @* 5. 14:15 — sending a work file to a personal address *@
+                <article class="wl-moment" data-wl-moment="5" data-answer="remote" data-rule="@moments[4].Rule" hidden aria-labelledby="wl-m5-h">
+                    <div class="wl-scene-ui wl-compose">
+                        <div class="wl-compose-head"><b>رسالة جديدة</b></div>
+                        <div class="wl-compose-row"><span>إلى:</span><span dir="ltr" class="wl-compose-ext">khaled.home@personal-mail.com</span></div>
+                        <div class="wl-compose-row"><span>الموضوع:</span><span>للإكمال في البيت</span></div>
+                        <div class="wl-compose-file"><i class="bi bi-file-earmark-spreadsheet"></i><span dir="ltr">ميزانية_المشروع_2027.xlsx</span></div>
+                        <div class="wl-compose-send"><span>إرسال</span></div>
+                    </div>
+                    <div class="wl-moment-body">
+                        <span class="wl-moment-time"><i class="bi bi-clock"></i> <bdi dir="ltr">14:15</bdi> · البريد</span>
+                        <h3 id="wl-m5-h">تريد إكمال ملف الميزانية في البيت الليلة.</h3>
+                        <div class="wl-opts" role="group" aria-labelledby="wl-m5-h">
+                            <button type="button" class="wl-opt" data-opt="email" data-why="البريد الشخصي خارج حماية الجهة: لا رقابة ولا نسخ احتياطي، وقد يُخترق، فتخرج بيانات الجهة دون علمها.">أرسله إلى بريدي الشخصي</button>
+                            <button type="button" class="wl-opt" data-opt="cloud" data-why="التخزين السحابي الشخصي مثل البريد الشخصي: البيانات تخرج من سيطرة الجهة، حتى لو حذفتها لاحقًا.">أرفعه إلى تخزيني السحابي الشخصي</button>
+                            <button type="button" class="wl-opt" data-opt="remote" data-why="وسيلة العمل عن بعد المعتمدة تتيح لك العمل من البيت، وتبقى البيانات داخل أنظمة الجهة.">أستخدم وسيلة العمل عن بعد المعتمدة من الجهة</button>
+                        </div>
+                        <div class="wl-outcome" data-wl-outcome hidden></div>
+                    </div>
+                </article>
+
+                @* 6. 18:30 — at home, the work laptop *@
+                <article class="wl-moment" data-wl-moment="6" data-answer="decline" data-rule="@moments[5].Rule" hidden aria-labelledby="wl-m6-h">
+                    <div class="wl-scene-ui wl-chat wl-chat-home">
+                        <div class="wl-chat-head"><span class="wl-avatar wl-avatar-sm" aria-hidden="true">ف</span><div><strong>فيصل</strong><small>ابنك · المنزل</small></div></div>
+                        <div class="wl-bubble">يبه، جهازي خربان 😔</div>
+                        <div class="wl-bubble">أقدر آخذ لابتوب الدوام ساعة بس عشان الواجب؟</div>
+                    </div>
+                    <div class="wl-moment-body">
+                        <span class="wl-moment-time"><i class="bi bi-clock"></i> <bdi dir="ltr">18:30</bdi> · المنزل</span>
+                        <h3 id="wl-m6-h">ابنك يحتاج جهازًا لواجب مدرسي، وحاسب العمل أمامك.</h3>
+                        <div class="wl-opts" role="group" aria-labelledby="wl-m6-h">
+                            <button type="button" class="wl-opt" data-opt="supervise" data-why="حتى مع الإشراف: قد يُحمَّل ملف أو يُفتح موقع يضر بالجهاز، ويطّلع غيرك على بيانات الجهة.">أعطيه إياه، وأبقى بجانبه</button>
+                            <button type="button" class="wl-opt" data-opt="account" data-why="إنشاء حسابات على جهاز الجهة تعديل غير مصرح به، والجهاز يبقى مستخدمًا من شخص خارج الجهة.">أنشئ له حسابًا منفصلًا على الجهاز</button>
+                            <button type="button" class="wl-opt" data-opt="decline" data-why="جهاز العمل يحمل بيانات الجهة وصلاحياتك. الواجب يُنجز على جهاز آخر، ويبقى جهاز العمل للعمل فقط.">أعتذر بلطف؛ جهاز العمل للعمل فقط، ونجد له جهازًا آخر</button>
+                        </div>
+                        <div class="wl-outcome" data-wl-outcome hidden></div>
+                    </div>
+                </article>
+
+                <div class="wl-nav">
+                    <button type="button" class="wl-btn wl-btn-ghost" data-wl-prev><i class="bi bi-arrow-right"></i> السابق</button>
+                    <p class="wl-nav-note" data-wl-gate-note>أكمل مواقف اليوم الستة لتصل إلى ميثاقك.</p>
+                    <button type="button" class="wl-btn wl-btn-light" data-wl-moment-next hidden>الموقف التالي <i class="bi bi-arrow-left"></i></button>
+                    <button type="button" class="wl-btn wl-btn-primary" data-wl-next disabled>إلى ميثاقك <i class="bi bi-arrow-left"></i></button>
+                </div>
+            </div>
+        </section>
+
+        @* ============================================================ 3. the charter *@
+        <section class="wl-stage wl-a3" data-wl-stage="3" data-wl-component="charter" hidden aria-labelledby="wl-a3-h">
+            <div class="wl-wrap">
+                <header class="wl-stage-head wl-center">
+                    <span class="wl-kicker"><i class="bi bi-journal-check"></i> ميثاقك</span>
+                    <h2 id="wl-a3-h" tabindex="-1">ستة قرارات… صارت ميثاقك</h2>
+                    <p>هذه التزاماتك كما بنيتها بقراراتك خلال اليوم.</p>
+                </header>
+                <article class="wl-charter" aria-label="ميثاق الاستخدام الآمن لأصول الجهة">
+                    <header>
+                        <span class="wl-charter-org"><bdi>@b.OrgNameInline</bdi></span>
+                        <h3>ميثاق الاستخدام الآمن لأصول الجهة</h3>
+                        <p>أنا <strong><bdi>@me</bdi></strong>، ألتزم بما يلي:</p>
+                    </header>
+                    <ol>
+                        @for (var i = 0; i < moments.Length; i++)
+                        {
+                            <li data-wl-charter-item="@(i + 1)"><span class="wl-charter-n" aria-hidden="true">@(i + 1)</span><span>@moments[i].Rule</span><small dir="ltr">@moments[i].Time</small></li>
+                        }
+                        <li class="wl-charter-extra"><span class="wl-charter-n" aria-hidden="true"><i class="bi bi-megaphone"></i></span><span>وإذا فقدت جهازًا أو لاحظت أمرًا غير معتاد، أبلّغ فورًا عبر القناة المعتمدة.</span></li>
+                    </ol>
+                </article>
+                @{ ViewData["LabAckTitle"] = "توقيع الميثاق"; ViewData["LabAckButton"] = "أوقّع الميثاق"; }
+                <partial name="Experiences/_LabAck" model="Model" />
+                <div class="wl-s5-grid">
+                    <section class="wl-summary" aria-labelledby="wl-asum-h">
+                        <h3 id="wl-asum-h"><i class="bi bi-clipboard-data"></i> نتيجتك التدريبية</h3>
+                        <ul>
+                            <li><span>قرارات صحيحة من المحاولة الأولى</span><b><bdi data-wl-sum="first">0</bdi> / 6</b></li>
+                            <li><span>مواقف أكملتها</span><b><bdi data-wl-sum="solved">0</bdi> / 6</b></li>
+                        </ul>
+                        <p class="wl-sum-note"><i class="bi bi-info-circle"></i> نتيجة تدريبية للتعلّم فقط، ولا تُحتسب في درجة التقييم الرسمي.</p>
+                    </section>
+                    <partial name="Experiences/_LabAssessment" model="Model" />
+                </div>
+                <div class="wl-nav">
+                    <button type="button" class="wl-btn wl-btn-ghost" data-wl-prev><i class="bi bi-arrow-right"></i> السابق</button>
+                    <button type="button" class="wl-btn wl-btn-ghost" data-wl-reset><i class="bi bi-arrow-repeat"></i> أعد يومك من البداية</button>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>

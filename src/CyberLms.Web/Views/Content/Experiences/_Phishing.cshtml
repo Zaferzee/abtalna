@@ -16,12 +16,6 @@
     var stateKey = $"waei-lab:v1:{uid}:{c.Id}:{c.Version}";
     var org = b.OrgNameInline;
     string[] stepNames = ["لحظة القرار", "التحقيق", "الأثر", "التحدي", "الخلاصة"];
-    // reading-and-learning acknowledgment: the existing acknowledgment of the content item (enabled by an administrator in the
-    // authoring wizard); when required, it also unlocks the official assessment (existing acknowledgment gate)
-    var ackRequired = c.RequiresAcknowledgment;
-    var acked = Model.Ack != null;
-    var ackPending = live && ackRequired && !acked;
-    var isAdmin = await Access.IsAdminAsync();
     // deterministic decorative QR-like pattern (not scannable)
     var qrRnd = new Random(7);
 
@@ -103,29 +97,8 @@
     }
 }
 <div class="wl-app" data-wl data-wl-key="@stateKey" data-wl-live-mode="@(live ? "live" : "preview")">
-    <a class="wl-skip" href="#wl-main">تخطَّ إلى محتوى المادة</a>
-    <header class="wl-top">
-        <a class="wl-brand" asp-controller="Home" asp-action="Index" aria-label="@b.SystemNameInline — الصفحة الرئيسية">
-            @if (b.HasLogo) { <img src="@b.AssetUrl("logo")" alt="" /> } else { <span class="wl-mono" aria-hidden="true">@b.Monogram</span> }
-            <span class="wl-brand-txt"><strong>@b.SystemNameInline</strong><small>التصيد الإلكتروني · AWT-002</small></span>
-        </a>
-        <nav class="wl-steps" aria-label="مراحل المادة">
-            <ol>
-                @for (var i = 1; i <= 5; i++)
-                {
-                    <li><button type="button" class="wl-step" data-wl-goto="@i" disabled="@(i > 1)" aria-label="المرحلة @i من 5: @stepNames[i - 1]">
-                        <span class="wl-step-n" aria-hidden="true">@i</span><span class="wl-step-t">@stepNames[i - 1]</span></button></li>
-                }
-            </ol>
-            <div class="wl-step-bar" aria-hidden="true"><span data-wl-bar></span></div>
-        </nav>
-        <div class="wl-top-actions">
-            <a class="wl-ghost" asp-action="Details" asp-route-id="@c.Id" asp-route-mode="text"><i class="bi bi-file-text"></i><span>النسخة النصية</span></a>
-            <a class="wl-ghost" asp-action="Index"><i class="bi bi-x-lg"></i><span>خروج</span></a>
-        </div>
-    </header>
-    @if (Model.Preview) { <div class="wl-preview-note"><i class="bi bi-eye"></i> معاينة إدارية: هذا المحتوى غير منشور، ولن يُسجل أي شيء.</div> }
-    <p class="wl-sr" data-wl-live aria-live="polite"></p>
+    @{ ViewData["LabTopic"] = "التصيد الإلكتروني · AWT-002"; ViewData["LabSteps"] = stepNames; }
+    <partial name="Experiences/_LabHeader" model="Model" />
 
     <main id="wl-main" class="wl-main" tabindex="-1">
         @* ============================================================ 1. the decision moment *@
@@ -385,41 +358,7 @@
                     <li class="wl-tri wl-tri-report"><span class="wl-tri-n" aria-hidden="true">3</span><i class="bi bi-megaphone" aria-hidden="true"></i><h3>بلّغ</h3><p>بزر الإبلاغ أو القناة المعتمدة، حتى لو كنت قد ضغطت.</p><small>بلاغك يحمي زملاءك أيضًا.</small></li>
                 </ol>
 
-                <section class="wl-control" aria-labelledby="wl-ctl-h">
-                    <div class="wl-control-head">
-                        <span class="wl-control-src"><i class="bi bi-bank"></i> الضوابط الأساسية للأمن السيبراني (ECC-2:2024) · الهيئة الوطنية للأمن السيبراني</span>
-                        <h3 id="wl-ctl-h">الضابط <bdi dir="ltr">1-10-3-1</bdi></h3>
-                    </div>
-                    <blockquote class="wl-control-text">
-                        <p><span class="wl-control-num" dir="ltr">1-10-3</span> «يجب أن يغطي برنامج التوعية بالأمن السيبراني كيفية حماية الجهة من أهم المخاطر والتهديدات السيبرانية وما يستجد منها، بما في ذلك:</p>
-                        <p><span class="wl-control-num" dir="ltr">1-10-3-1</span> التعامل الآمن مع خدمات البريد الإلكتروني خصوصاً مع رسائل التصيد الإلكتروني.»</p>
-                    </blockquote>
-                    <p class="wl-control-you"><strong>ما المطلوب منك:</strong> أن تتعامل مع البريد الإلكتروني بأمان: توقّف قبل الضغط، وتحقّق من المرسل والرابط عبر قناة تعرفها، وبلّغ عن أي رسالة مشبوهة عبر القناة المعتمدة في جهتك.</p>
-                </section>
-
-                @if (ackRequired && live)
-                {
-                    <section class="wl-ack @(acked ? "is-done" : "")" id="sec-ack" aria-labelledby="wl-ack-h">
-                        @if (acked)
-                        {
-                            <h3 id="wl-ack-h"><i class="bi bi-check-circle-fill"></i> @(Model.JustAcknowledged ? "تم تسجيل إقرارك بنجاح" : "تم إقرارك بالقراءة والتعلم")</h3>
-                            <p>بتاريخ <bdi dir="ltr">@Time.Format(Model.Ack!.AcknowledgedAt)</bdi>. يظهر الإقرار لمسؤولي الجهة في التقارير.</p>
-                        }
-                        else
-                        {
-                            <h3 id="wl-ack-h"><i class="bi bi-pen"></i> إقرار القراءة والتعلم</h3>
-                            <form method="post" asp-controller="Content" asp-action="Acknowledge" asp-route-id="@c.Id" class="wl-ack-form">
-                                <label class="wl-ack-check"><input type="checkbox" required /> <span>@Model.AckText</span></label>
-                                <button class="wl-btn wl-btn-primary">تسجيل الإقرار <i class="bi bi-check2"></i></button>
-                            </form>
-                            <p class="wl-ack-note">يُسجَّل الإقرار بالتاريخ والوقت، ويلزم قبل الانتقال إلى التقييم.</p>
-                        }
-                    </section>
-                }
-                else if (!ackRequired && isAdmin)
-                {
-                    <p class="wl-admin-note"><i class="bi bi-info-circle"></i> للمسؤولين: إقرار القراءة والتعلم غير مفعّل لهذه المادة. يمكن تفعيله من «إدارة المحتوى ← تعديل المادة ← الإقرار»، وسيظهر هنا تلقائيًا قبل التقييم.</p>
-                }
+                <partial name="Experiences/_LabAck" model="Model" />
 
                 <div class="wl-s5-grid">
                     <section class="wl-summary" aria-labelledby="wl-sum-h">
@@ -431,43 +370,7 @@
                         </ul>
                         <p class="wl-sum-note"><i class="bi bi-info-circle"></i> نتيجة تدريبية للتعلّم فقط، ولا تُحتسب في درجة التقييم الرسمي.</p>
                     </section>
-                    <section class="wl-finish" aria-labelledby="wl-fin-h">
-                        <h3 id="wl-fin-h">التقييم الرسمي</h3>
-                        @if (quiz == null)
-                        {
-                            <p>لا يوجد تقييم مرتبط بهذه المادة.</p>
-                            <a class="wl-btn wl-btn-primary wl-btn-lg" asp-action="Index">إنهاء المادة <i class="bi bi-check2"></i></a>
-                        }
-                        else if (!live)
-                        {
-                            <p>@quiz.QuestionCount أسئلة · درجة النجاح @quiz.Assessment.PassingPercentage%</p>
-                            <button type="button" class="wl-btn wl-btn-primary wl-btn-lg" aria-disabled="true" disabled>إنهاء المادة والانتقال إلى التقييم <i class="bi bi-arrow-left"></i></button>
-                            <small>معاينة: الانتقال إلى التقييم غير متاح.</small>
-                        }
-                        else if (quiz.Best?.Passed == true)
-                        {
-                            <p>اجتزت التقييم بنجاح بدرجة <bdi dir="ltr">@quiz.Best.Percentage.ToString("0.#")%</bdi>.</p>
-                            <a class="wl-btn wl-btn-primary wl-btn-lg" asp-controller="Assessments" asp-action="Result" asp-route-id="@quiz.Best.Id">عرض نتيجتك في التقييم <i class="bi bi-award"></i></a>
-                        }
-                        else if (quiz.CanStart && ackPending)
-                        {
-                            <p>@quiz.QuestionCount أسئلة · درجة النجاح @quiz.Assessment.PassingPercentage%</p>
-                            <button type="button" class="wl-btn wl-btn-primary wl-btn-lg" aria-disabled="true" disabled>إنهاء المادة والانتقال إلى التقييم <i class="bi bi-arrow-left"></i></button>
-                            <small>سجّل إقرار القراءة والتعلم أعلاه أولًا.</small>
-                        }
-                        else if (quiz.CanStart)
-                        {
-                            <p>@quiz.QuestionCount أسئلة · درجة النجاح @quiz.Assessment.PassingPercentage%@(quiz.Assessment.MaxAttempts > 0 ? $" · المحاولات المتبقية {quiz.Assessment.MaxAttempts - quiz.CompletedAttempts}" : "")</p>
-                            <form method="post" asp-controller="Assessments" asp-action="Start" asp-route-id="@quiz.Assessment.Id" class="wl-finish-form" data-wl-finish>
-                                <button class="wl-btn wl-btn-primary wl-btn-lg">@(quiz.HasInProgress ? "إكمال التقييم" : "إنهاء المادة والانتقال إلى التقييم") <i class="bi bi-arrow-left"></i></button>
-                            </form>
-                        }
-                        else
-                        {
-                            <p>استنفدت محاولات هذا التقييم.</p>
-                            <a class="wl-btn wl-btn-primary wl-btn-lg" asp-controller="Assessments" asp-action="Index">عرض التقييمات <i class="bi bi-arrow-left"></i></a>
-                        }
-                    </section>
+                    <partial name="Experiences/_LabAssessment" model="Model" />
                 </div>
                 <div class="wl-nav">
                     <button type="button" class="wl-btn wl-btn-ghost" data-wl-prev><i class="bi bi-arrow-right"></i> السابق</button>

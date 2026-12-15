@@ -89,7 +89,7 @@ ok(await e.isVisible('[data-wl-case="2"] .wl-anat-mine'), 'link anatomy dissects
 await e.click('[data-wl-case-next]'); await e.click('[data-wl-case="3"] [data-opt="call"]');
 ok(!(await e.isDisabled('[data-wl-stage="4"] [data-wl-next]')), 'all three situations answered: continue');
 await e.click('[data-wl-stage="4"] [data-wl-next]'); await e.waitForTimeout(900);
-ok(await e.textContent('[data-wl-sum="found"]') === '3' && await e.isVisible('.wl-control') && (await e.textContent('.wl-control-text')).includes('التعامل الآمن مع خدمات البريد الإلكتروني') && await e.textContent('[data-wl-sum="cases"]') === '1' && (await e.textContent('[data-wl-sum="decision"]')).includes('تحقّقت'), 'training summary is correct (3 found, 1/3, verified); control 1-10-3-1 with its official text');
+ok(await e.textContent('[data-wl-sum="found"]') === '3' && !(await e.evaluate(() => /1-10-3|ECC/.test(document.body.innerText))) && await e.textContent('[data-wl-sum="cases"]') === '1' && (await e.textContent('[data-wl-sum="decision"]')).includes('تحقّقت'), 'training summary is correct (3 found, 1/3, verified); no control reference shown to employees');
 ok((await e.textContent('.wl-sum-note')).includes('لا تُحتسب'), 'training result is labelled as not part of the official grade');
 ok(!(await overflow(e)), 'no horizontal overflow');
 

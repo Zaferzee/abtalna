@@ -1,0 +1,48 @@
+@* The hand-off to the official assessment: the normal Start flow (attempt limits, acknowledgment gate), or the result once passed. *@
+@model ContentDetailsVm
+@{
+    var c = Model.Content;
+    var b = Brand.Current;
+    var quiz = Model.Related.FirstOrDefault();
+    var live = Model.Interactive && !Model.Preview;
+    var ackRequired = c.RequiresAcknowledgment;
+    var acked = Model.Ack != null;
+    var ackPending = live && ackRequired && !acked;
+}
+<section class="wl-finish" aria-labelledby="wl-fin-h">
+    <h3 id="wl-fin-h">التقييم الرسمي</h3>
+    @if (quiz == null)
+    {
+        <p>لا يوجد تقييم مرتبط بهذه المادة.</p>
+        <a class="wl-btn wl-btn-primary wl-btn-lg" asp-action="Index">إنهاء المادة <i class="bi bi-check2"></i></a>
+    }
+    else if (!live)
+    {
+        <p>@quiz.QuestionCount أسئلة · درجة النجاح @quiz.Assessment.PassingPercentage%</p>
+        <button type="button" class="wl-btn wl-btn-primary wl-btn-lg" aria-disabled="true" disabled>إنهاء المادة والانتقال إلى التقييم <i class="bi bi-arrow-left"></i></button>
+        <small>معاينة: الانتقال إلى التقييم غير متاح.</small>
+    }
+    else if (quiz.Best?.Passed == true)
+    {
+        <p>اجتزت التقييم بنجاح بدرجة <bdi dir="ltr">@quiz.Best.Percentage.ToString("0.#")%</bdi>.</p>
+        <a class="wl-btn wl-btn-primary wl-btn-lg" asp-controller="Assessments" asp-action="Result" asp-route-id="@quiz.Best.Id">عرض نتيجتك في التقييم <i class="bi bi-award"></i></a>
+    }
+    else if (quiz.CanStart && ackPending)
+    {
+        <p>@quiz.QuestionCount أسئلة · درجة النجاح @quiz.Assessment.PassingPercentage%</p>
+        <button type="button" class="wl-btn wl-btn-primary wl-btn-lg" aria-disabled="true" disabled>إنهاء المادة والانتقال إلى التقييم <i class="bi bi-arrow-left"></i></button>
+        <small>سجّل إقرار القراءة والتعلم أعلاه أولًا.</small>
+    }
+    else if (quiz.CanStart)
+    {
+        <p>@quiz.QuestionCount أسئلة · درجة النجاح @quiz.Assessment.PassingPercentage%@(quiz.Assessment.MaxAttempts > 0 ? $" · المحاولات المتبقية {quiz.Assessment.MaxAttempts - quiz.CompletedAttempts}" : "")</p>
+        <form method="post" asp-controller="Assessments" asp-action="Start" asp-route-id="@quiz.Assessment.Id" class="wl-finish-form" data-wl-finish>
+            <button class="wl-btn wl-btn-primary wl-btn-lg">@(quiz.HasInProgress ? "إكمال التقييم" : "إنهاء المادة والانتقال إلى التقييم") <i class="bi bi-arrow-left"></i></button>
+        </form>
+    }
+    else
+    {
+        <p>استنفدت محاولات هذا التقييم.</p>
+        <a class="wl-btn wl-btn-primary wl-btn-lg" asp-controller="Assessments" asp-action="Index">عرض التقييمات <i class="bi bi-arrow-left"></i></a>
+    }
+</section>

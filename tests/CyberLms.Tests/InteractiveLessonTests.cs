@@ -60,7 +60,8 @@ public class InteractiveLessonTests(TestApp app) : IClassFixture<TestApp>
     [Fact]
     public void Only_the_phishing_item_has_an_interactive_experience()
     {
-        Assert.Equal("phishing", InteractiveLessons.ExperienceFor("AWT-002"));
+        Assert.Equal("Phishing", InteractiveLessons.ExperienceFor("AWT-002"));
+        Assert.Equal("AcceptableUse", InteractiveLessons.ExperienceFor("AWT-001"));
         Assert.Null(InteractiveLessons.ExperienceFor("AWT-003"));
         Assert.Null(InteractiveLessons.ExperienceFor(null));
     }
@@ -82,8 +83,8 @@ public class InteractiveLessonTests(TestApp app) : IClassFixture<TestApp>
         Assert.DoesNotContain("<script>", page);                                         // CSP: no inline script
         Assert.DoesNotMatch("(src|href)=\"(https?:)?//", page);                          // no external resource (on-premises)
         Assert.DoesNotContain("data-q-submit", page);                                    // the assessment is not embedded in the lesson
-        Assert.Contains("1-10-3-1", page);                                               // the control, its number and official text
-        Assert.Contains("التعامل الآمن مع خدمات البريد الإلكتروني خصوصاً مع رسائل التصيد الإلكتروني", page);
+        Assert.DoesNotContain("1-10-3-1", page);                                         // control references are for administrators only
+        Assert.DoesNotContain("التعامل الآمن مع خدمات البريد الإلكتروني خصوصاً", page);
 
         var text = await emp.GetStringAsync($"/Content/Details/{phishing}?mode=text");
         Assert.DoesNotContain("data-wl ", text);
@@ -151,6 +152,59 @@ public class InteractiveLessonTests(TestApp app) : IClassFixture<TestApp>
         {
             await app.Db(async d => { await d.Contents.Where(c => c.Id == phishing).ExecuteUpdateAsync(u => u.SetProperty(c => c.RequiresAcknowledgment, false)); return 0; });
         }
+    }
+
+    private Task<int> ContentOf(string code) => app.Db(async d =>
+    {
+        var rows = await d.SystemSettings.Where(s => s.Key.StartsWith(StarterContentPack.ItemPrefix)).ToListAsync();
+        return int.Parse(rows.Single(r => r.Value!.Contains($"\"Code\":\"{code}\"")).Key[StarterContentPack.ItemPrefix.Length..]);
+    });
+
+    [Fact]
+    public async Task The_acceptable_use_item_is_a_day_of_decisions_ending_with_a_signed_charter()
+    {
+        await Pack();
+        var aup = await ContentOf("AWT-001");
+        var asm = await app.Db(d => d.Assessments.Where(a => a.ContentId == aup).Select(a => a.Id).SingleAsync());
+        var (emp, uid) = await Employee();
+
+        var page = await emp.GetStringAsync($"/Content/Details/{aup}");
+        Assert.Contains("data-wl-component=\"day\"", page);
+        foreach (var n in Enumerable.Range(1, 6)) Assert.Contains($"data-wl-moment=\"{n}\"", page);
+        Assert.Contains("data-wl-component=\"charter\"", page);
+        Assert.Contains("ميثاق الاستخدام الآمن لأصول الجهة", page);
+        Assert.DoesNotContain("2-1-3", page); Assert.DoesNotContain("سياسة الاستخدام المقبول للأصول المعلوماتية", page);   // admin-only references
+        Assert.Contains($"action=\"/Assessments/Start/{asm}\"", page);
+        Assert.DoesNotContain("data-wl ", await emp.GetStringAsync($"/Content/Details/{aup}?mode=text"));
+
+        // signing the charter is the item's acknowledgment (recorded, reported) and unlocks the assessment
+        await app.Db(async d => { await d.Contents.Where(c => c.Id == aup).ExecuteUpdateAsync(u => u.SetProperty(c => c.RequiresAcknowledgment, true).SetProperty(c => c.AcknowledgmentText, "أقر وألتزم بالميثاق.")); return 0; });
+        try
+        {
+            var unsigned = await emp.GetStringAsync($"/Content/Details/{aup}");
+            Assert.Contains("توقيع الميثاق", unsigned); Assert.Contains("أوقّع الميثاق", unsigned);
+            Assert.DoesNotContain($"action=\"/Assessments/Start/{asm}\"", unsigned);
+            (await emp.PostForm($"/Content/Details/{aup}", $"/Content/Acknowledge/{aup}", [])).EnsureRedirect();
+            Assert.Equal(1, await app.Db(d => d.UserAcknowledgments.CountAsync(a => a.UserId == uid && a.ContentId == aup)));
+            Assert.Contains($"action=\"/Assessments/Start/{asm}\"", await emp.GetStringAsync($"/Content/Details/{aup}"));
+        }
+        finally
+        {
+            await app.Db(async d => { await d.Contents.Where(c => c.Id == aup).ExecuteUpdateAsync(u => u.SetProperty(c => c.RequiresAcknowledgment, false)); return 0; });
+        }
+    }
+
+    [Fact]
+    public async Task Administrators_see_the_official_control_wording_when_editing_starter_content()
+    {
+        await Pack();
+        var admin = await AdminAsync();
+        var aup = await admin.GetStringAsync($"/Admin/Authoring/Basics/{await ContentOf("AWT-001")}");
+        Assert.Contains("دليل المرجع التنظيمي", aup);
+        Assert.Contains("يجب تحديد وتوثيق واعتماد ونشر سياسة الاستخدام المقبول للأصول المعلوماتية والتقنية للجهة.", aup);
+        Assert.Contains("يجب تطبيق سياسة الاستخدام المقبول للأصول المعلوماتية والتقنية للجهة.", aup);
+        var phishing = await admin.GetStringAsync($"/Admin/Authoring/Basics/{await ContentOf("AWT-002")}");
+        Assert.Contains("التعامل الآمن مع خدمات البريد الإلكتروني خصوصاً مع رسائل التصيد الإلكتروني.", phishing);
     }
 
     [Fact]

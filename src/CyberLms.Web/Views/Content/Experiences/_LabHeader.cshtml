@@ -1,0 +1,30 @@
+@* Shared chrome of an interactive lesson: brand, stage steps, text version and exit (ViewData: LabTopic, LabSteps). *@
+@model ContentDetailsVm
+@{
+    var c = Model.Content;
+    var b = Brand.Current;
+    var steps = (string[])ViewData["LabSteps"]!;
+}
+<a class="wl-skip" href="#wl-main">تخطَّ إلى محتوى المادة</a>
+<header class="wl-top">
+    <a class="wl-brand" asp-controller="Home" asp-action="Index" aria-label="@b.SystemNameInline — الصفحة الرئيسية">
+        @if (b.HasLogo) { <img src="@b.AssetUrl("logo")" alt="" /> } else { <span class="wl-mono" aria-hidden="true">@b.Monogram</span> }
+        <span class="wl-brand-txt"><strong>@b.SystemNameInline</strong><small>@ViewData["LabTopic"]</small></span>
+    </a>
+    <nav class="wl-steps" aria-label="مراحل المادة">
+        <ol>
+            @for (var i = 1; i <= steps.Length; i++)
+            {
+                <li><button type="button" class="wl-step" data-wl-goto="@i" disabled="@(i > 1)" aria-label="المرحلة @i من @steps.Length: @steps[i - 1]">
+                    <span class="wl-step-n" aria-hidden="true">@i</span><span class="wl-step-t">@steps[i - 1]</span></button></li>
+            }
+        </ol>
+        <div class="wl-step-bar" aria-hidden="true"><span data-wl-bar></span></div>
+    </nav>
+    <div class="wl-top-actions">
+        <a class="wl-ghost" asp-action="Details" asp-route-id="@c.Id" asp-route-mode="text"><i class="bi bi-file-text"></i><span>النسخة النصية</span></a>
+        <a class="wl-ghost" asp-action="Index"><i class="bi bi-x-lg"></i><span>خروج</span></a>
+    </div>
+</header>
+@if (Model.Preview) { <div class="wl-preview-note"><i class="bi bi-eye"></i> معاينة إدارية: هذا المحتوى غير منشور، ولن يُسجل أي شيء.</div> }
+<p class="wl-sr" data-wl-live aria-live="polite"></p>

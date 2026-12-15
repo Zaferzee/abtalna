@@ -263,7 +263,91 @@
     return { enter: function () { show(state.caseIdx || 1); }, score: function () { return cases.filter(function (c) { return state.cases[c.getAttribute('data-wl-case')] === c.getAttribute('data-answer'); }).length; } };
   })();
 
-  // ---------------------------------------------------------------- 5. reinforce
+  // ---------------------------------------------------------------- day: a sequence of short moments (decide, see the effect, retry)
+  components.day = (function () {
+    var el = $('[data-wl-component="day"]');
+    if (!el) return null;
+    var moments = $$('[data-wl-moment]', el), stops = $$('[data-wl-stop]', el), counter = $('[data-wl-rules]', el), nextBtn = $('[data-wl-moment-next]', el);
+    state.moments = state.moments || {};
+    function rec(n) { return state.moments[n] || (state.moments[n] = { first: null, solved: false, tried: [] }); }
+    function solvedCount() { return moments.filter(function (m) { return rec(m.getAttribute('data-wl-moment')).solved; }).length; }
+    function show(n, focus) {
+      state.momentIdx = n; save();
+      moments.forEach(function (m) { m.hidden = +m.getAttribute('data-wl-moment') !== n; });
+      var reached = 1; moments.forEach(function (m, i) { if (rec(i + 1).solved) reached = Math.max(reached, i + 2); });
+      stops.forEach(function (s) {
+        var k = +s.getAttribute('data-wl-stop'), r = rec(k);
+        s.disabled = k > reached;
+        s.className = 'wl-stop' + (k === n ? ' is-current' : '') + (r.solved ? (r.first === moments[k - 1].getAttribute('data-answer') ? ' is-ok' : ' is-learned') : '');
+        if (k === n) s.setAttribute('aria-current', 'step'); else s.removeAttribute('aria-current');
+      });
+      counter.textContent = solvedCount();
+      nextBtn.hidden = !(rec(n).solved && n < moments.length);
+      gate(el, solvedCount() === moments.length);
+      if (focus) { var h = moments[n - 1].querySelector('h3'); if (h) { h.tabIndex = -1; h.focus(); } }
+    }
+    function paint(m, opt, animate) {
+      var n = +m.getAttribute('data-wl-moment'), right = m.getAttribute('data-answer'), r = rec(n), out = $('[data-wl-outcome]', m);
+      var btn = m.querySelector('[data-opt="' + opt + '"]'), ok = opt === right;
+      $$('.wl-opt', m).forEach(function (o) {
+        var k = o.getAttribute('data-opt');
+        o.classList.toggle('is-wrong', r.tried.indexOf(k) >= 0 && k !== right);
+        o.classList.toggle('is-correct', r.solved && k === right);
+        o.disabled = r.solved || r.tried.indexOf(k) >= 0;
+      });
+      out.className = 'wl-outcome ' + (ok ? 'is-ok' : 'is-no');
+      out.innerHTML = ok
+        ? '<h4><i class="bi bi-check-circle-fill"></i> قرار آمن</h4><p>' + esc(btn.getAttribute('data-why')) + '</p><p class="wl-rule-add"><i class="bi bi-journal-plus"></i> أُضيف إلى ميثاقك: «' + esc(m.getAttribute('data-rule')) + '»</p>'
+        : '<h4><i class="bi bi-exclamation-circle-fill"></i> هذا القرار يعرّض الجهة للخطر</h4><p>' + esc(btn.getAttribute('data-why')) + '</p><button type="button" class="wl-btn wl-btn-ghost" data-wl-retry><i class="bi bi-arrow-counterclockwise"></i> جرّب قرارًا آخر</button>';
+      if (!animate) out.style.animation = 'none'; else out.style.animation = '';
+      out.hidden = false;
+    }
+    moments.forEach(function (m) {
+      var n = +m.getAttribute('data-wl-moment');
+      $$('.wl-opt', m).forEach(function (o) {
+        o.addEventListener('click', function () {
+          var r = rec(n), k = o.getAttribute('data-opt'), right = m.getAttribute('data-answer');
+          if (r.solved || r.tried.indexOf(k) >= 0) return;
+          if (!r.first) r.first = k;
+          r.tried.push(k);
+          if (k === right) r.solved = true;
+          save(); paint(m, k, true); show(n);
+          announce(k === right ? 'قرار آمن. أُضيف التزام جديد إلى ميثاقك.' : 'هذا القرار يعرّض الجهة للخطر. اقرأ السبب وجرّب قرارًا آخر.');
+          var out = $('[data-wl-outcome]', m); if (out) out.scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
+        });
+      });
+      m.addEventListener('click', function (e) {
+        if (!e.target.closest('[data-wl-retry]')) return;
+        var out = $('[data-wl-outcome]', m); out.hidden = true;
+        var first = $$('.wl-opt', m).filter(function (o) { return !o.disabled; })[0]; if (first) first.focus();
+      });
+      var r = rec(n);
+      if (r.tried.length) paint(m, r.solved ? m.getAttribute('data-answer') : r.tried[r.tried.length - 1], false);
+    });
+    stops.forEach(function (s) { s.addEventListener('click', function () { show(+s.getAttribute('data-wl-stop'), true); }); });
+    nextBtn.addEventListener('click', function () { show((state.momentIdx || 1) + 1, true); });
+    return {
+      enter: function () { show(state.momentIdx || 1); },
+      solved: solvedCount,
+      firstRight: function () { return moments.filter(function (m) { return rec(m.getAttribute('data-wl-moment')).first === m.getAttribute('data-answer'); }).length; },
+      isSolved: function (n) { return rec(n).solved; }
+    };
+  })();
+
+  // ---------------------------------------------------------------- charter: the commitments built during the day
+  components.charter = (function () {
+    var el = $('[data-wl-component="charter"]');
+    if (!el) return null;
+    function enter() {
+      var day = components.day;
+      $$('[data-wl-charter-item]', el).forEach(function (li) { li.classList.toggle('is-earned', !!(day && day.isSolved(+li.getAttribute('data-wl-charter-item')))); });
+      var f = $('[data-wl-sum="first"]', el), s = $('[data-wl-sum="solved"]', el);
+      if (f) f.textContent = day ? day.firstRight() : 0;
+      if (s) s.textContent = day ? day.solved() : 0;
+    }
+    return { enter: enter };
+  })();
+
   components.reinforce = (function () {
     var el = $('[data-wl-component="reinforce"]');
     if (!el) return null;

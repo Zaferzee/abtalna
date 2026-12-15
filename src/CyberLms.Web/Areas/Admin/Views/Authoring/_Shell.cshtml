@@ -34,6 +34,22 @@
                     @if (sp.Template) { <span class="ref-chip warn"><i class="bi bi-exclamation-triangle"></i> @L["Template: review and approve before production use"]</span> }
                     @if (sp.MediaSlot != null) { <span class="ref-chip muted" title="@sp.MediaSlot"><i class="bi bi-film"></i> @L["Official media slot: an NCA/Haseen awareness asset can be attached here later"]</span> }
                 </div>
+                @* the official wording of the referenced controls: a guide for the administrator, never shown to employees *@
+                var controls = ControlTexts.For(sp.Framework, sp.Reference);
+                if (controls.Count > 0)
+                {
+                    <details class="ref-guide mt-2">
+                        <summary><i class="bi bi-journal-text"></i> دليل المرجع التنظيمي (للمسؤول فقط · لا يظهر للموظفين)</summary>
+                        <p class="ref-guide-src">@sp.Framework</p>
+                        <dl>
+                            @foreach (var (num, e) in controls)
+                            {
+                                <dt dir="ltr">@num</dt>
+                                <dd>@if (e?.Parent != null) { <span class="ref-guide-parent">@e.Parent</span> }@(e?.Text ?? "راجع نص الضابط في الوثيقة الرسمية للهيئة.")</dd>
+                            }
+                        </dl>
+                    </details>
+                }
             }
         }
     </div>
