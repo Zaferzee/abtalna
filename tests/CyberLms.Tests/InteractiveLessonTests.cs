@@ -44,7 +44,7 @@ public class InteractiveLessonTests(TestApp app) : IClassFixture<TestApp>
             var rows = await d.SystemSettings.Where(s => s.Key.StartsWith(StarterContentPack.ItemPrefix)).ToListAsync();
             int Id(string code) => int.Parse(rows.Single(r => r.Value!.Contains($"\"Code\":\"{code}\"")).Key[StarterContentPack.ItemPrefix.Length..]);
             var phishing = Id("AWT-002");
-            return (phishing, Id("AWT-003"), await d.Assessments.Where(a => a.ContentId == phishing).Select(a => a.Id).SingleAsync());
+            return (phishing, Id("AWT-004"), await d.Assessments.Where(a => a.ContentId == phishing).Select(a => a.Id).SingleAsync());
         });
     }
 
@@ -62,7 +62,8 @@ public class InteractiveLessonTests(TestApp app) : IClassFixture<TestApp>
     {
         Assert.Equal("Phishing", InteractiveLessons.ExperienceFor("AWT-002"));
         Assert.Equal("AcceptableUse", InteractiveLessons.ExperienceFor("AWT-001"));
-        Assert.Null(InteractiveLessons.ExperienceFor("AWT-003"));
+        Assert.Equal("AccountIdentity", InteractiveLessons.ExperienceFor("AWT-003"));
+        Assert.Null(InteractiveLessons.ExperienceFor("AWT-004"));
         Assert.Null(InteractiveLessons.ExperienceFor(null));
     }
 
@@ -191,6 +192,35 @@ public class InteractiveLessonTests(TestApp app) : IClassFixture<TestApp>
         finally
         {
             await app.Db(async d => { await d.Contents.Where(c => c.Id == aup).ExecuteUpdateAsync(u => u.SetProperty(c => c.RequiresAcknowledgment, false)); return 0; });
+        }
+    }
+
+    [Fact]
+    public async Task The_account_item_is_a_day_on_the_phone_ending_with_a_confirmed_protection_card()
+    {
+        await Pack();
+        var acc = await ContentOf("AWT-003");
+        var asm = await app.Db(d => d.Assessments.Where(a => a.ContentId == acc).Select(a => a.Id).SingleAsync());
+        var (emp, uid) = await Employee();
+        var page = await emp.GetStringAsync($"/Content/Details/{acc}");
+        Assert.Contains("data-wl-rule-target=\"بطاقتك\"", page);
+        foreach (var n in Enumerable.Range(1, 6)) Assert.Contains($"data-wl-moment=\"{n}\"", page);
+        Assert.Contains("class=\"wl-phone\"", page);
+        Assert.Contains("بطاقة حماية حسابي", page);
+        Assert.DoesNotContain("2-2-3", page);                                            // admin-only references
+        Assert.Contains($"action=\"/Assessments/Start/{asm}\"", page);
+        await app.Db(async d => { await d.Contents.Where(c => c.Id == acc).ExecuteUpdateAsync(u => u.SetProperty(c => c.RequiresAcknowledgment, true).SetProperty(c => c.AcknowledgmentText, "أؤكد التزامي.")); return 0; });
+        try
+        {
+            var unsigned = await emp.GetStringAsync($"/Content/Details/{acc}");
+            Assert.Contains("تأكيد بطاقتك", unsigned); Assert.DoesNotContain($"action=\"/Assessments/Start/{asm}\"", unsigned);
+            (await emp.PostForm($"/Content/Details/{acc}", $"/Content/Acknowledge/{acc}", [])).EnsureRedirect();
+            Assert.Equal(1, await app.Db(d => d.UserAcknowledgments.CountAsync(a => a.UserId == uid && a.ContentId == acc)));
+            Assert.Contains($"action=\"/Assessments/Start/{asm}\"", await emp.GetStringAsync($"/Content/Details/{acc}"));
+        }
+        finally
+        {
+            await app.Db(async d => { await d.Contents.Where(c => c.Id == acc).ExecuteUpdateAsync(u => u.SetProperty(c => c.RequiresAcknowledgment, false)); return 0; });
         }
     }
 

@@ -268,6 +268,7 @@
     var el = $('[data-wl-component="day"]');
     if (!el) return null;
     var moments = $$('[data-wl-moment]', el), stops = $$('[data-wl-stop]', el), counter = $('[data-wl-rules]', el), nextBtn = $('[data-wl-moment-next]', el);
+    var target = el.getAttribute('data-wl-rule-target') || 'ميثاقك';
     state.moments = state.moments || {};
     function rec(n) { return state.moments[n] || (state.moments[n] = { first: null, solved: false, tried: [] }); }
     function solvedCount() { return moments.filter(function (m) { return rec(m.getAttribute('data-wl-moment')).solved; }).length; }
@@ -297,7 +298,7 @@
       });
       out.className = 'wl-outcome ' + (ok ? 'is-ok' : 'is-no');
       out.innerHTML = ok
-        ? '<h4><i class="bi bi-check-circle-fill"></i> قرار آمن</h4><p>' + esc(btn.getAttribute('data-why')) + '</p><p class="wl-rule-add"><i class="bi bi-journal-plus"></i> أُضيف إلى ميثاقك: «' + esc(m.getAttribute('data-rule')) + '»</p>'
+        ? '<h4><i class="bi bi-check-circle-fill"></i> قرار آمن</h4><p>' + esc(btn.getAttribute('data-why')) + '</p><p class="wl-rule-add"><i class="bi bi-journal-plus"></i> أُضيف إلى ' + target + ': «' + esc(m.getAttribute('data-rule')) + '»</p>'
         : '<h4><i class="bi bi-exclamation-circle-fill"></i> هذا القرار يعرّض الجهة للخطر</h4><p>' + esc(btn.getAttribute('data-why')) + '</p><button type="button" class="wl-btn wl-btn-ghost" data-wl-retry><i class="bi bi-arrow-counterclockwise"></i> جرّب قرارًا آخر</button>';
       if (!animate) out.style.animation = 'none'; else out.style.animation = '';
       out.hidden = false;
@@ -312,7 +313,7 @@
           r.tried.push(k);
           if (k === right) r.solved = true;
           save(); paint(m, k, true); show(n);
-          announce(k === right ? 'قرار آمن. أُضيف التزام جديد إلى ميثاقك.' : 'هذا القرار يعرّض الجهة للخطر. اقرأ السبب وجرّب قرارًا آخر.');
+          announce(k === right ? 'قرار آمن. أُضيف التزام جديد إلى ' + target + '.' : 'هذا القرار يعرّض الجهة للخطر. اقرأ السبب وجرّب قرارًا آخر.');
           var out = $('[data-wl-outcome]', m); if (out) out.scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
         });
       });

@@ -12,6 +12,7 @@ public static class InteractiveLessons
     {
         ["AWT-002"] = "Phishing",
         ["AWT-001"] = "AcceptableUse",
+        ["AWT-003"] = "AccountIdentity",
     };
 
     /// <summary>The experience (its view under Views/Content/Experiences/_{name}) of a starter-pack item, or null for the standard reader.</summary>

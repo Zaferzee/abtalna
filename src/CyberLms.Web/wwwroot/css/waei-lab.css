@@ -415,6 +415,40 @@
 .wl-charter li.is-earned .wl-charter-n { background: var(--wl-accent); color: #fff; }
 .wl-charter li small { color: #94a3b8; font-size: .8rem; }
 
+/* ------------------------------------------------------------------ account identity: «هاتفك يرن… هل توافق؟» */
+.wl-scene-phone { background: transparent; box-shadow: none; overflow: visible; display: grid; place-items: center; }
+.wl-phone { position: relative; width: min(330px, 100%); min-height: 560px; border-radius: 44px; padding: 14px; background: #0a0f1a; box-shadow: 0 0 0 2px #2a3650, 0 40px 80px -30px rgba(0, 0, 0, .9); }
+.wl-phone-notch { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); width: 110px; height: 26px; border-radius: 0 0 16px 16px; background: #0a0f1a; z-index: 2; }
+.wl-phone-status { position: absolute; top: 20px; inset-inline: 32px; display: flex; justify-content: space-between; color: #fff; font-size: .78rem; font-weight: 600; z-index: 3; direction: ltr; }
+.wl-phone-screen { min-height: 532px; border-radius: 32px; padding: 52px 12px 16px; background: linear-gradient(170deg, #20406b 0%, #0f2342 55%, #0b1729 100%); display: grid; align-content: start; gap: .6rem; overflow: hidden; }
+.wl-lock-time { color: #fff; font-size: 3.2rem; font-weight: 300; text-align: center; line-height: 1.1; margin: .4rem 0 .6rem !important; }
+.wl-notif, .wl-mailcard, .wl-pwd { background: rgba(255, 255, 255, .94); color: #18233a; border-radius: 18px; padding: .75rem .85rem; display: grid; gap: .15rem; font-size: .88rem; line-height: 1.55; box-shadow: 0 10px 24px -12px rgba(0, 0, 0, .6); }
+.wl-notif strong, .wl-mailcard strong, .wl-pwd strong { font-size: .94rem; color: #0f2342; }
+.wl-notif-app { font-size: .74rem; color: #64748b; font-weight: 600; display: flex; gap: .35rem; align-items: center; }
+.wl-notif-app i { color: #178f5a; }
+.wl-notif-btns { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; margin-top: .45rem; }
+.wl-notif-btns span { text-align: center; padding: .35rem; border-radius: 10px; background: #e8edf4; font-weight: 700; font-size: .84rem; }
+.wl-notif-btns span:last-child { background: #1d5fd8; color: #fff; }
+.wl-notif-stack { margin-top: calc(var(--k) * -0.15rem); transform: scale(calc(1 - var(--k) * .015)); }
+.wl-notif-more { color: #c9d6e8; text-align: center; font-size: .82rem; }
+.wl-call { display: grid; justify-items: center; gap: .2rem; color: #fff; padding: 1rem 0 .4rem; }
+.wl-call-av { width: 70px; height: 70px; border-radius: 50%; display: grid; place-items: center; font-size: 1.9rem; background: rgba(255, 255, 255, .12); margin-bottom: .3rem; }
+.wl-call strong { font-size: 1.2rem; } .wl-call span, .wl-call small { color: #c9d6e8; font-size: .85rem; }
+.wl-call-quote { color: #fff; background: rgba(255, 255, 255, .1); border-radius: 14px; padding: .65rem .8rem; font-size: .9rem; line-height: 1.7; }
+.wl-mailcard p { color: #475569; font-size: .84rem; margin-top: .2rem !important; }
+.wl-mail-link { color: #1d5fd8; font-weight: 700; text-decoration: underline; font-size: .86rem; margin-top: .3rem; }
+.wl-thought { display: flex; gap: .5rem; align-items: flex-start; color: #fff; background: rgba(255, 191, 90, .14); border: 1px solid rgba(255, 191, 90, .35); border-radius: 14px; padding: .6rem .75rem; font-size: .86rem; line-height: 1.7; }
+.wl-thought i { color: #ffd166; }
+.wl-pwd label { color: #64748b; font-size: .78rem; margin-top: .4rem; }
+.wl-pwd-field { border: 1px solid #cbd5e1; border-radius: 10px; padding: .45rem .6rem; letter-spacing: .12em; background: #f8fafc; }
+.wl-pwd ul { list-style: none; margin: .5rem 0 0; padding: 0; display: grid; gap: .2rem; font-size: .82rem; color: #334155; }
+.wl-pwd ul i { color: #178f5a; }
+/* stage 1: notifications over the photo instead of an email */
+.wl-acc-hero { display: grid; gap: .8rem; max-width: 380px; margin-top: 7rem !important; }
+.wl-acc-hero .wl-notif { animation: wl-in .6s .15s cubic-bezier(.2, .7, .2, 1) both; box-shadow: 0 30px 60px -24px rgba(0, 0, 0, .8); }
+.wl-acc-hero .wl-notif-2 { animation-delay: .45s; margin-inline-start: 2.5rem; }
+.wl-idcard { border-top-color: #1d5fd8; }
+
 /* ------------------------------------------------------------------ responsive */
 @media (min-width: 1700px) {
   .wl-s1-grid { max-width: 1560px; padding: 3.4rem 3rem; }
@@ -439,6 +473,7 @@
   .wl-monitor { max-width: 640px; margin-inline: auto; }
   .wl-monitor { width: 100%; margin-top: -60px; padding: 0 .8rem; }
   .wl-mail.is-preview { max-width: none; }
+  .wl-acc-hero { margin-top: -60px !important; max-width: 520px; margin-inline: auto; padding: 0 .8rem; }
   .wl-s2-grid, .wl-s3-grid, .wl-case, .wl-moment { grid-template-columns: 1fr; }
   .wl-moment { gap: 1.2rem; }
   .wl-notebook { position: static; }
@@ -476,6 +511,8 @@
   .wl-nav [data-wl-next], .wl-nav [data-wl-reset] { flex: 1; }
   .wl-tracks { display: flex; width: 100%; } .wl-tab { flex: 1; justify-content: center; font-size: .86rem; padding: .5rem; }
   .wl-case-visual { min-height: 0; padding: 1rem; }
+  .wl-phone { min-height: 0; } .wl-phone-screen { min-height: 0; }
+  .wl-acc-hero { margin-top: -60px !important; max-width: none; } .wl-acc-hero .wl-notif-2 { margin-inline-start: 0; }
   .wl-day-head { gap: .8rem; } .wl-day-head h2 { display: none; } .wl-day-track { min-width: 100%; order: 2; } .wl-charter-count { order: 1; }
   .wl-stop time { font-size: .72rem; }
   .wl-moment-body h3 { font-size: 1.2rem; }

@@ -1,0 +1,257 @@
+@model ContentDetailsVm
+@*
+  AWT-003 «حسابك هويتك الرقمية» — interactive experience (WAEI Interactive Learning Engine).
+  «هاتفك يرن… هل توافق؟»: one day of the employee's phone, in six moments shown on a realistic phone screen: an unexpected
+  sign-in approval, repeated approvals (MFA fatigue), a "support" call asking for the code, a breach notice about a reused
+  password, choosing a new password, and an unusual sign-in alert. Each decision shows its effect at once; a wrong choice is
+  explained and can be retried; each correct decision adds a habit to the employee's account protection card, confirmed through
+  the item's acknowledgment before the official assessment. A simulation only: nothing is sent, typed or collected.
+*@
+@{
+    var c = Model.Content;
+    var b = Brand.Current;
+    var uid = User.UserId();
+    var me = User.FindFirst("display_name")?.Value ?? User.Identity?.Name ?? "";
+    var stateKey = $"waei-lab:v1:{uid}:{c.Id}:{c.Version}";
+    var live = Model.Interactive && !Model.Preview;
+    string[] stepNames = ["البداية", "هاتفك", "بطاقتك"];
+    var moments = new[]
+    {
+        (Time: "07:45", Place: "طلب دخول", Rule: "لا أوافق على طلب تحقق لم أطلبه، وأبلّغ عنه."),
+        (Time: "07:47", Place: "طلبات متكررة", Rule: "تكرار طلبات التحقق إنذار لا إزعاج: لا أوافق، وأبلّغ فورًا."),
+        (Time: "10:20", Place: "اتصال", Rule: "رمز التحقق لي وحدي: لا أقرؤه ولا أرسله لأحد، مهما كانت صفته."),
+        (Time: "13:05", Place: "تسريب", Rule: "كلمة مرور العمل فريدة، لا أستخدمها في أي حساب آخر."),
+        (Time: "16:30", Place: "كلمة جديدة", Rule: "أختار عبارة مرور طويلة يصعب تخمينها، وفق سياسة الجهة."),
+        (Time: "21:10", Place: "تنبيه دخول", Rule: "أبلّغ عن أي دخول غير معتاد عبر القناة المعتمدة، لا عبر روابط الرسائل."),
+    };
+    // a phone screen (static, simulated): status bar + content
+    void Phone(string label, string time, Func<object, Microsoft.AspNetCore.Mvc.Razor.HelperResult> body)
+    {
+        <div class="wl-phone" role="img" aria-label="@label">
+            <div class="wl-phone-notch" aria-hidden="true"></div>
+            <div class="wl-phone-status" aria-hidden="true"><span dir="ltr">@time</span><span><i class="bi bi-reception-4"></i> <i class="bi bi-wifi"></i> <i class="bi bi-battery-full"></i></span></div>
+            <div class="wl-phone-screen">@body(null!)</div>
+        </div>
+    }
+}
+<div class="wl-app wl-aup wl-acc" data-wl data-wl-key="@stateKey" data-wl-live-mode="@(live ? "live" : "preview")">
+    @{ ViewData["LabTopic"] = "حسابك هويتك الرقمية · AWT-003"; ViewData["LabSteps"] = stepNames; }
+    <partial name="Experiences/_LabHeader" model="Model" />
+
+    <main id="wl-main" class="wl-main" tabindex="-1">
+        @* ============================================================ 1. start *@
+        <section class="wl-stage wl-s1" data-wl-stage="1" aria-labelledby="wl-c1-h">
+            <div class="wl-s1-grid">
+                <div class="wl-s1-copy">
+                    <span class="wl-kicker"><i class="bi bi-person-lock"></i> حسابك هويتك الرقمية</span>
+                    <h1 id="wl-c1-h" tabindex="-1">هاتفك يرن… <em>هل توافق؟</em></h1>
+                    <p class="wl-lead">كل ما يتم بحسابك يُنسب إليك. تابع يومًا واحدًا من تنبيهات هاتفك، وقرّر في ست لحظات: توافق، ترفض، أم تبلّغ؟</p>
+                    <ul class="wl-how">
+                        <li><i class="bi bi-phone"></i><span><strong>تنبيهات حقيقية الشكل</strong> كما تصلك على جوالك</span></li>
+                        <li><i class="bi bi-eye"></i><span><strong>ترى الأثر</strong> فورًا، ويمكنك المحاولة مرة أخرى</span></li>
+                        <li><i class="bi bi-shield-check"></i><span><strong>تبني بطاقة حماية حسابك</strong> من قراراتك الصحيحة</span></li>
+                    </ul>
+                    <div class="wl-s1-foot">
+                        <p class="wl-hint">خمس دقائق تقريبًا.</p>
+                        <button type="button" class="wl-btn wl-btn-primary wl-btn-lg" data-wl-next>ابدأ <i class="bi bi-arrow-left"></i></button>
+                    </div>
+                </div>
+                <div class="wl-s1-visual">
+                    <figure class="wl-photo"><img src="~/img/waei/phishing/employee-desk.jpg" alt="موظف سعودي في مكتبه" /></figure>
+                    <div class="wl-monitor wl-acc-hero">
+                        <div class="wl-notif"><span class="wl-notif-app"><i class="bi bi-shield-lock-fill"></i> التحقق من الهوية</span><strong>طلب تسجيل دخول إلى حساب الجهة</strong><span>هل تحاول تسجيل الدخول الآن؟</span><div class="wl-notif-btns"><span>رفض</span><span>موافقة</span></div></div>
+                        <div class="wl-notif wl-notif-2"><span class="wl-notif-app"><i class="bi bi-chat-dots-fill"></i> رسائل</span><strong>رمز التحقق: <bdi dir="ltr">●●● ●●●</bdi></strong><span>لا تشارك هذا الرمز مع أحد.</span></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        @* ============================================================ 2. six moments on the phone *@
+        <section class="wl-stage wl-a2" data-wl-stage="2" data-wl-component="day" data-wl-rule-target="بطاقتك" hidden aria-labelledby="wl-c2-h">
+            <div class="wl-wrap">
+                <header class="wl-day-head">
+                    <h2 id="wl-c2-h" tabindex="-1">هاتفك</h2>
+                    <ol class="wl-day-track" aria-label="لحظات اليوم">
+                        @for (var i = 0; i < moments.Length; i++)
+                        {
+                            <li><button type="button" class="wl-stop" data-wl-stop="@(i + 1)" disabled aria-label="اللحظة @(i + 1): @moments[i].Time @moments[i].Place"><span class="wl-stop-dot" aria-hidden="true"></span><time dir="ltr">@moments[i].Time</time></button></li>
+                        }
+                    </ol>
+                    <span class="wl-charter-count"><i class="bi bi-shield-check"></i> بطاقتك <b><bdi data-wl-rules>0</bdi> / 6</b></span>
+                </header>
+
+                @* 1. an unexpected sign-in approval *@
+                <article class="wl-moment" data-wl-moment="1" data-answer="deny" data-rule="@moments[0].Rule" aria-labelledby="wl-k1-h">
+                    <div class="wl-scene-ui wl-scene-phone">
+                        @{ Phone("شاشة جوال: طلب موافقة على تسجيل دخول (محاكاة)", "07:45", @<text>
+                            <p class="wl-lock-time" dir="ltr">07:45</p>
+                            <div class="wl-notif"><span class="wl-notif-app"><i class="bi bi-shield-lock-fill"></i> التحقق من الهوية · الآن</span><strong>طلب تسجيل دخول إلى حساب الجهة</strong><span>الموقع: الرياض · جهاز: Windows</span><span>هل تحاول تسجيل الدخول؟</span><div class="wl-notif-btns"><span>رفض</span><span>موافقة</span></div></div>
+                        </text>); }
+                    </div>
+                    <div class="wl-moment-body">
+                        <span class="wl-moment-time"><i class="bi bi-clock"></i> <bdi dir="ltr">07:45</bdi> · في البيت، قبل الدوام</span>
+                        <h3 id="wl-k1-h">وصلك طلب موافقة على تسجيل دخول إلى حساب العمل، وأنت لم تحاول الدخول.</h3>
+                        <div class="wl-opts" role="group" aria-labelledby="wl-k1-h">
+                            <button type="button" class="wl-opt" data-opt="approve" data-why="طلب لم تطلبه يعني غالبًا أن شخصًا آخر يعرف كلمة مرورك، وينتظر موافقتك فقط ليدخل إلى حسابك.">أوافق، لعله طلب قديم من جهازي</button>
+                            <button type="button" class="wl-opt" data-opt="ignore" data-why="تجاهل الطلب يوقفه الآن، لكن من يملك كلمة مرورك سيحاول مرة أخرى، ولن يعلم فريق الأمن بالمحاولة.">أتجاهله حتى يختفي</button>
+                            <button type="button" class="wl-opt" data-opt="deny" data-why="الرفض يمنع الدخول، والإبلاغ يتيح لفريق الأمن حماية حسابك وتغيير كلمة المرور قبل محاولة أخرى.">أرفض الطلب، وأبلّغ فورًا وأغيّر كلمة المرور وفق التعليمات</button>
+                        </div>
+                        <div class="wl-outcome" data-wl-outcome hidden></div>
+                    </div>
+                </article>
+
+                @* 2. repeated approvals (MFA fatigue) *@
+                <article class="wl-moment" data-wl-moment="2" data-answer="report" data-rule="@moments[1].Rule" hidden aria-labelledby="wl-k2-h">
+                    <div class="wl-scene-ui wl-scene-phone">
+                        @{ Phone("شاشة جوال: طلبات موافقة متكررة (محاكاة)", "07:47", @<text>
+                            <p class="wl-lock-time" dir="ltr">07:47</p>
+                            @for (var k = 0; k < 4; k++) { <div class="wl-notif wl-notif-stack" style="--k:@k"><span class="wl-notif-app"><i class="bi bi-shield-lock-fill"></i> التحقق من الهوية · الآن</span><strong>طلب تسجيل دخول إلى حساب الجهة</strong><div class="wl-notif-btns"><span>رفض</span><span>موافقة</span></div></div> }
+                            <p class="wl-notif-more">+ 7 طلبات أخرى</p>
+                        </text>); }
+                    </div>
+                    <div class="wl-moment-body">
+                        <span class="wl-moment-time"><i class="bi bi-clock"></i> <bdi dir="ltr">07:47</bdi> · بعد دقيقتين</span>
+                        <h3 id="wl-k2-h">الطلبات تتكرر بلا توقف، والتنبيهات تزعجك وأنت تستعد للخروج.</h3>
+                        <div class="wl-opts" role="group" aria-labelledby="wl-k2-h">
+                            <button type="button" class="wl-opt" data-opt="approve" data-why="هذا بالضبط ما يريده المهاجم: إرهاقك بالطلبات حتى توافق على أحدها. موافقة واحدة تكفيه للدخول.">أوافق على أحدها ليتوقف الإزعاج</button>
+                            <button type="button" class="wl-opt" data-opt="mute" data-why="إسكات الجوال يُخفي التنبيهات، لكن المحاولة مستمرة، وكلمة مرورك ما زالت معروفة لغيرك.">أسكت الجوال وأكمل يومي</button>
+                            <button type="button" class="wl-opt" data-opt="report" data-why="التكرار علامة هجوم واضحة. الرفض والإبلاغ الفوري يوقفان المحاولة، ويمكّنان فريق الأمن من حماية الحساب.">لا أوافق على أي طلب، وأبلّغ فورًا</button>
+                        </div>
+                        <div class="wl-outcome" data-wl-outcome hidden></div>
+                    </div>
+                </article>
+
+                @* 3. a "support" call asks for the code *@
+                <article class="wl-moment" data-wl-moment="3" data-answer="hangup" data-rule="@moments[2].Rule" hidden aria-labelledby="wl-k3-h">
+                    <div class="wl-scene-ui wl-scene-phone">
+                        @{ Phone("شاشة جوال: مكالمة جارية ورسالة رمز تحقق (محاكاة)", "10:20", @<text>
+                            <div class="wl-call"><span class="wl-call-av" aria-hidden="true"><i class="bi bi-headset"></i></span><strong>الدعم الفني</strong><span dir="ltr">011 4XX XXXX</span><small>مكالمة جارية · <bdi dir="ltr">02:14</bdi></small></div>
+                            <p class="wl-call-quote">«سأرسل لك الآن رمزًا لإكمال صيانة حسابك، اقرأه لي من فضلك.»</p>
+                            <div class="wl-notif"><span class="wl-notif-app"><i class="bi bi-chat-dots-fill"></i> رسائل · الآن</span><strong>رمز التحقق: <bdi dir="ltr">482 913</bdi></strong><span>لا تشارك هذا الرمز مع أحد.</span></div>
+                        </text>); }
+                    </div>
+                    <div class="wl-moment-body">
+                        <span class="wl-moment-time"><i class="bi bi-clock"></i> <bdi dir="ltr">10:20</bdi> · في المكتب</span>
+                        <h3 id="wl-k3-h">اتصال من «الدعم الفني» يطلب منك قراءة رمز التحقق الذي وصلك للتو.</h3>
+                        <div class="wl-opts" role="group" aria-labelledby="wl-k3-h">
+                            <button type="button" class="wl-opt" data-opt="read" data-why="من يملك الرمز يملك حسابك. الدعم الفني الحقيقي لا يحتاج رمز التحقق الخاص بك أبدًا.">أقرأ الرمز، فالمتصل من الدعم الفني</button>
+                            <button type="button" class="wl-opt" data-opt="verify" data-why="سؤال المتصل عن هويته لا يكفي، فالمهاجم يعرف اسمك وإدارتك ويجيب بثقة. المشكلة في طلب الرمز نفسه.">أسأله عن اسمه ورقمه الوظيفي أولًا، ثم أقرأ الرمز</button>
+                            <button type="button" class="wl-opt" data-opt="hangup" data-why="الرمز لك وحدك. إنهاء المكالمة والإبلاغ عنها يحمي حسابك، وينبّه الفريق إلى محاولة قد تستهدف زملاءك أيضًا.">أنهي المكالمة دون مشاركة الرمز، وأبلّغ عنها</button>
+                        </div>
+                        <div class="wl-outcome" data-wl-outcome hidden></div>
+                    </div>
+                </article>
+
+                @* 4. a breach notice about a reused password *@
+                <article class="wl-moment" data-wl-moment="4" data-answer="both" data-rule="@moments[3].Rule" hidden aria-labelledby="wl-k4-h">
+                    <div class="wl-scene-ui wl-scene-phone">
+                        @{ Phone("شاشة جوال: رسالة بريد عن تسريب بيانات متجر (محاكاة)", "13:05", @<text>
+                            <div class="wl-mailcard"><span class="wl-notif-app"><i class="bi bi-envelope-fill"></i> البريد الشخصي · 13:05</span><strong>تنبيه أمني من متجرك الإلكتروني</strong><p>تعرّضت قاعدة بيانات المتجر لتسريب شمل البريد الإلكتروني وكلمات المرور. ننصحك بتغيير كلمة مرورك فورًا.</p></div>
+                            <div class="wl-thought"><i class="bi bi-lightbulb"></i> كلمة المرور في المتجر… هي نفسها كلمة مرور حساب العمل.</div>
+                        </text>); }
+                    </div>
+                    <div class="wl-moment-body">
+                        <span class="wl-moment-time"><i class="bi bi-clock"></i> <bdi dir="ltr">13:05</bdi> · استراحة الغداء</span>
+                        <h3 id="wl-k4-h">متجر تتسوق منه تسرّبت بياناته، وتتذكر أنك تستخدم كلمة مرور العمل نفسها فيه.</h3>
+                        <div class="wl-opts" role="group" aria-labelledby="wl-k4-h">
+                            <button type="button" class="wl-opt" data-opt="shop" data-why="كلمة المرور المسرّبة ستُجرَّب آليًا على خدمات أخرى، ومنها حساب العمل. تغييرها في المتجر وحده يترك حساب العمل مكشوفًا.">أغيّرها في المتجر فقط</button>
+                            <button type="button" class="wl-opt" data-opt="nothing" data-why="المهاجمون يجرّبون كلمات المرور المسرّبة على حسابات العمل خلال ساعات. الانتظار يمنحهم الوقت.">لا شيء، فالتسريب في المتجر وليس في العمل</button>
+                            <button type="button" class="wl-opt" data-opt="both" data-why="تغيير كلمة مرور العمل إلى كلمة فريدة يقطع الطريق على المهاجم، والإبلاغ يتيح للفريق مراقبة الحساب.">أغيّر كلمة مرور العمل فورًا إلى كلمة فريدة، وأغيّرها في المتجر، وأبلّغ</button>
+                        </div>
+                        <div class="wl-outcome" data-wl-outcome hidden></div>
+                    </div>
+                </article>
+
+                @* 5. choosing a new password *@
+                <article class="wl-moment" data-wl-moment="5" data-answer="phrase" data-rule="@moments[4].Rule" hidden aria-labelledby="wl-k5-h">
+                    <div class="wl-scene-ui wl-scene-phone">
+                        @{ Phone("شاشة: تغيير كلمة مرور حساب العمل (محاكاة)", "16:30", @<text>
+                            <div class="wl-pwd"><span class="wl-notif-app"><i class="bi bi-key-fill"></i> حساب الجهة</span><strong>تغيير كلمة المرور</strong>
+                                <label>كلمة المرور الجديدة</label><span class="wl-pwd-field" dir="ltr">●●●●●●●●●●●●</span>
+                                <ul><li><i class="bi bi-check2"></i> طويلة وفق سياسة الجهة</li><li><i class="bi bi-check2"></i> لم تُستخدم في أي حساب آخر</li><li><i class="bi bi-check2"></i> لا تحتوي معلومات شخصية</li></ul>
+                            </div>
+                        </text>); }
+                    </div>
+                    <div class="wl-moment-body">
+                        <span class="wl-moment-time"><i class="bi bi-clock"></i> <bdi dir="ltr">16:30</bdi> · نهاية الدوام</span>
+                        <h3 id="wl-k5-h">حان وقت اختيار كلمة مرور جديدة لحساب العمل. أيها تختار؟</h3>
+                        <div class="wl-opts" role="group" aria-labelledby="wl-k5-h">
+                            <button type="button" class="wl-opt" data-opt="name" data-why="اسمك وتاريخ ميلادك متاحان في حساباتك الاجتماعية، وهما أول ما يجرّبه المهاجم مهما أضفت إليهما من رموز." dir="auto">اسمي وسنة ميلادي مع رمز، مثل: Fahad@1990</button>
+                            <button type="button" class="wl-opt" data-opt="phrase" data-why="العبارة الطويلة الفريدة يسهل عليك تذكرها ويصعب تخمينها، ولا تتأثر بتسرّب أي حساب آخر." dir="auto">عبارة مرور طويلة وفريدة لا تخصني بمعلومة معروفة، وفق سياسة الجهة</button>
+                            <button type="button" class="wl-opt" data-opt="same" data-why="إعادة استخدام كلمة المرور تربط أمان حساب العمل بأضعف موقع تستخدمه، وهذا ما حدث في تسريب المتجر." dir="auto">كلمة مرور حسابي الشخصي نفسها، حتى لا أنساها</button>
+                        </div>
+                        <div class="wl-outcome" data-wl-outcome hidden></div>
+                    </div>
+                </article>
+
+                @* 6. an unusual sign-in alert *@
+                <article class="wl-moment" data-wl-moment="6" data-answer="report" data-rule="@moments[5].Rule" hidden aria-labelledby="wl-k6-h">
+                    <div class="wl-scene-ui wl-scene-phone">
+                        @{ Phone("شاشة جوال: تنبيه تسجيل دخول جديد (محاكاة)", "21:10", @<text>
+                            <div class="wl-mailcard"><span class="wl-notif-app"><i class="bi bi-envelope-fill"></i> بريد العمل · 21:10</span><strong>تسجيل دخول جديد إلى حسابك</strong><p>جهاز: Windows · الموقع: جدة · الوقت: 21:08</p><span class="wl-mail-link">لم يكن هذا أنت؟ أمّن حسابك من هنا</span></div>
+                            <div class="wl-thought"><i class="bi bi-lightbulb"></i> أنت في البيت بالرياض، ولم تستخدم أي جهاز آخر.</div>
+                        </text>); }
+                    </div>
+                    <div class="wl-moment-body">
+                        <span class="wl-moment-time"><i class="bi bi-clock"></i> <bdi dir="ltr">21:10</bdi> · في المساء</span>
+                        <h3 id="wl-k6-h">تنبيه بدخول جديد إلى حسابك من مدينة أخرى، وأنت لم تسجّل الدخول.</h3>
+                        <div class="wl-opts" role="group" aria-labelledby="wl-k6-h">
+                            <button type="button" class="wl-opt" data-opt="link" data-why="رابط «أمّن حسابك» داخل الرسالة قد يكون هو نفسه فخًا. التعامل يكون عبر القناة المعتمدة التي تعرفها، لا عبر روابط الرسالة.">أضغط «أمّن حسابك من هنا» في الرسالة</button>
+                            <button type="button" class="wl-opt" data-opt="tomorrow" data-why="كل ساعة تأخير تمنح الداخل وقتًا لقراءة البريد ونقل الملفات واستهداف زملائك من حسابك.">أنتظر حتى الغد وأخبر الدعم الفني</button>
+                            <button type="button" class="wl-opt" data-opt="report" data-why="الإبلاغ الفوري عبر القناة المعتمدة يتيح إيقاف الجلسة المشبوهة وتأمين الحساب قبل أي ضرر.">أبلّغ الآن عبر القناة المعتمدة في الجهة، وأتبع تعليماتها</button>
+                        </div>
+                        <div class="wl-outcome" data-wl-outcome hidden></div>
+                    </div>
+                </article>
+
+                <div class="wl-nav">
+                    <button type="button" class="wl-btn wl-btn-ghost" data-wl-prev><i class="bi bi-arrow-right"></i> السابق</button>
+                    <p class="wl-nav-note" data-wl-gate-note>أكمل اللحظات الست لتصل إلى بطاقتك.</p>
+                    <button type="button" class="wl-btn wl-btn-light" data-wl-moment-next hidden>اللحظة التالية <i class="bi bi-arrow-left"></i></button>
+                    <button type="button" class="wl-btn wl-btn-primary" data-wl-next disabled>إلى بطاقتك <i class="bi bi-arrow-left"></i></button>
+                </div>
+            </div>
+        </section>
+
+        @* ============================================================ 3. the account protection card *@
+        <section class="wl-stage wl-a3" data-wl-stage="3" data-wl-component="charter" hidden aria-labelledby="wl-c3-h">
+            <div class="wl-wrap">
+                <header class="wl-stage-head wl-center">
+                    <span class="wl-kicker"><i class="bi bi-shield-check"></i> بطاقتك</span>
+                    <h2 id="wl-c3-h" tabindex="-1">حسابك محميّ… بست عادات</h2>
+                    <p>هذه العادات كما بنيتها بقراراتك. احتفظ بها في ذهنك عند كل تنبيه أو طلب.</p>
+                </header>
+                <article class="wl-charter wl-idcard" aria-label="بطاقة حماية حسابي">
+                    <header>
+                        <span class="wl-charter-org"><bdi>@b.OrgNameInline</bdi></span>
+                        <h3>بطاقة حماية حسابي</h3>
+                        <p>أنا <strong><bdi>@me</bdi></strong>، حسابي هويتي الرقمية، ولذلك:</p>
+                    </header>
+                    <ol>
+                        @for (var i = 0; i < moments.Length; i++)
+                        {
+                            <li data-wl-charter-item="@(i + 1)"><span class="wl-charter-n" aria-hidden="true">@(i + 1)</span><span>@moments[i].Rule</span><small dir="ltr">@moments[i].Time</small></li>
+                        }
+                    </ol>
+                </article>
+                @{ ViewData["LabAckTitle"] = "تأكيد بطاقتك"; ViewData["LabAckButton"] = "أؤكد التزامي"; }
+                <partial name="Experiences/_LabAck" model="Model" />
+                <div class="wl-s5-grid">
+                    <section class="wl-summary" aria-labelledby="wl-csum-h">
+                        <h3 id="wl-csum-h"><i class="bi bi-clipboard-data"></i> نتيجتك التدريبية</h3>
+                        <ul>
+                            <li><span>قرارات صحيحة من المحاولة الأولى</span><b><bdi data-wl-sum="first">0</bdi> / 6</b></li>
+                            <li><span>لحظات أكملتها</span><b><bdi data-wl-sum="solved">0</bdi> / 6</b></li>
+                        </ul>
+                        <p class="wl-sum-note"><i class="bi bi-info-circle"></i> نتيجة تدريبية للتعلّم فقط، ولا تُحتسب في درجة التقييم الرسمي.</p>
+                    </section>
+                    <partial name="Experiences/_LabAssessment" model="Model" />
+                </div>
+                <div class="wl-nav">
+                    <button type="button" class="wl-btn wl-btn-ghost" data-wl-prev><i class="bi bi-arrow-right"></i> السابق</button>
+                    <button type="button" class="wl-btn wl-btn-ghost" data-wl-reset><i class="bi bi-arrow-repeat"></i> أعد اليوم من البداية</button>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>

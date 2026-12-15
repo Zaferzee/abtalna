@@ -1,4 +1,4 @@
-# WAEI Interactive Learning Engine — AWT-002 «قبل أن تضغط… تحقّق» and AWT-001 «يومك مع أصول الجهة»
+# WAEI Interactive Learning Engine — AWT-002, AWT-001 and AWT-003
 
 AWT-002 (التصيد الإلكتروني) is rebuilt as a five-stage interactive experience. It is still **the same content item**: id, owner,
 entity targeting, authorization, assessment, attempts, results and reports are unchanged. Only the employee page renders
@@ -158,4 +158,36 @@ The lesson has three stages (البداية، يومك، ميثاقك), so it is
 | Integration tests | `InteractiveLessonTests`: the day, the charter, no control reference on the employee page, the signature recorded and unlocking the assessment, the official wording on the administrator's page. |
 | Browser acceptance | `tests/ui/acceptable-use-acceptance.mjs`, 22 checks: the administrator enables the signature through the wizard; keyboard use; wrong decision, then retry; persistence across a reload; the day track; the charter in the employee's name; signing; the acknowledgment report; the official Start → Take hand-off; 1920/1440/768/390 without overflow; no external request; no console error. |
 | Screenshots | [screenshots/acceptable-use-v1](screenshots/acceptable-use-v1/) |
+
+## 9. AWT-003 «هاتفك يرن… هل توافق؟» (accounts, passwords, MFA)
+
+**Concept.** One day of the employee's phone, in six moments shown on a realistic phone screen:
+
+| Time | Moment | Correct decision |
+|---|---|---|
+| 07:45 | A sign-in approval they did not request | Deny, report |
+| 07:47 | Repeated approvals (MFA fatigue) | Never approve, report |
+| 10:20 | A "support" call asking for the code that just arrived | Hang up, report |
+| 13:05 | A shop breach, with the work password reused there | Change the work password to a unique one |
+| 16:30 | Choosing a new password | A long, unique passphrase per policy |
+| 21:10 | A sign-in alert from another city | Report through the approved channel, not the link in the message |
+
+**How it works.** It reuses the engine's `day` and `charter` components:
+- each decision shows its effect at once;
+- a wrong choice is explained and can be retried;
+- each correct decision adds a habit to **«بطاقة حماية حسابي»**, in the employee's name.
+
+The employee confirms the card through the item's acknowledgment, then takes the official assessment.
+
+**Accuracy.** MFA is described as the organization applies it, according to its policies. The lesson never claims that a control requires MFA for every user.
+
+**Guidance reference (administrators only):** ECC 2-2, 2-2-3.
+
+**Verification.**
+
+| Check | Result |
+|---|---|
+| Integration tests | `InteractiveLessonTests` |
+| Browser acceptance | `tests/ui/account-identity-acceptance.mjs`: 22 checks, the same coverage as AWT-001 |
+| Screenshots | [screenshots/account-identity-v1](screenshots/account-identity-v1/) |
 
