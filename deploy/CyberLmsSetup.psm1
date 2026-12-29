@@ -341,6 +341,21 @@ function Set-SystemPgPass([string]$Line) {
 # Starts the application once on a loopback port with the production configuration, waits for /health and stops it.
 # Used to prove configuration + database before IIS serves anything, and to let the application create the first
 # local administrator (Seed:* values exist only in this process, never in a file).
+# Waits until https://<host>/health answers 200 (first start after a pool start or an update can take a few seconds).
+function Wait-SiteHealthy([string]$HostName, [int]$TimeoutSec = 120) {
+    $deadline = (Get-Date).AddSeconds($TimeoutSec); $last = ''
+    while ((Get-Date) -lt $deadline) {
+        try {
+            $r = Invoke-WebRequest -Uri "https://$HostName/health" -UseDefaultCredentials -UseBasicParsing -TimeoutSec 15
+            if ($r.StatusCode -eq 200) { return $true }
+            $last = "HTTP $($r.StatusCode)"
+        } catch { $last = $_.Exception.Message }
+        Start-Sleep -Seconds 2
+    }
+    Write-Log "The site did not answer /health within $TimeoutSec s (last: $last); the verification below shows details." WARN
+    return $false
+}
+
 function Invoke-AppHealthRun([string]$AppPath, [hashtable]$ExtraEnv, [int]$Port, [string]$OutFolder, [int]$TimeoutSec = 120) {
     $dotnet = Get-DotnetPath
     if (-not $dotnet) { throw 'dotnet.exe not found (is the .NET Hosting Bundle installed?)' }

@@ -118,6 +118,12 @@ Start-Sleep -Seconds 1
 $taskCmd = ". '$PSScriptRoot/WindowsServerSim.ps1'; & '$($task.Script)' $($task.Args)"
 $tr = & pwsh -NoProfile -Command $taskCmd 2>&1 | Out-String
 Check 'A: scheduled task command runs and backs up' ($tr -match 'BACKUP OK' -and @(Get-ChildItem "$SimRoot/E/Backups/CyberLMS" -Directory).Count -eq 2) ($tr.Trim().Split("`n")[-1])
+# two backups in the same second must never share (overwrite) a folder: occupy the stamps of the next seconds, then back up
+$occupied = @(0..8 | ForEach-Object { (Get-Date).AddSeconds($_).ToString('yyyyMMdd_HHmmss') } | Where-Object { -not (Test-Path "$SimRoot/E/Backups/CyberLMS/$_") }); foreach ($o in $occupied) { New-Item -ItemType Directory -Path "$SimRoot/E/Backups/CyberLMS/$o" -Force | Out-Null }
+$tr2 = & pwsh -NoProfile -Command $taskCmd 2>&1 | Out-String
+$newDir = if ($tr2 -match 'BACKUP OK: (\S+)') { Split-Path $Matches[1] -Leaf } else { '' }
+Check 'A: a backup never reuses an existing folder (same-second collision)' ($newDir -match '^\d{8}_\d{6}_\d+$' -and -not (@($occupied | Where-Object { @(Get-ChildItem "$SimRoot/E/Backups/CyberLMS/$_").Count -gt 0 }).Count)) $newDir
+foreach ($o in $occupied) { Remove-Item "$SimRoot/E/Backups/CyberLMS/$o" -Recurse -Force -ErrorAction SilentlyContinue }
 $ownerPw = ''; if ($r.Text -match 'cyberlms_owner password : (\S+)') { $ownerPw = $Matches[1] }
 Check 'A: owner password displayed once on the console' ($ownerPw.Length -ge 16)
 $appPw = ''; if ($cfg.ConnectionStrings.Default -match 'Password=([^;]+);') { $appPw = $Matches[1] }

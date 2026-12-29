@@ -55,7 +55,7 @@ catch { $code = 0; $loc = ''; $rp = $_.Exception.PSObject.Properties['Response']
 Check 'HTTP redirects to HTTPS' { $code -in 301,302,307,308 }
 Check 'Certificate valid for 30+ days' { $cert = Get-WebBinding -Name $SiteName -Protocol https | Select-Object -First 1; $c2 = Get-Item ("Cert:\LocalMachine\My\" + $cert.certificateHash); $c2.NotAfter -gt (Get-Date).AddDays(30) }
 
-$results | Format-Table -AutoSize
+$results | Format-Table -AutoSize -Wrap | Out-String -Width 200 | Write-Host   # to the console AND to transcripts/captured output
 $fail = @($results | Where-Object Result -eq 'FAIL').Count
 Write-Host ("{0} checks, {1} FAILED" -f $results.Count, $fail) -ForegroundColor $(if ($fail) { 'Red' } else { 'Green' })
 exit $fail

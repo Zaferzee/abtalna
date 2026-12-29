@@ -119,7 +119,7 @@ The package was installed by `tests/installer/Invoke-VirtualServerInstall.ps1` o
 - PowerShell 7 on Linux, with real PostgreSQL 16, the real .NET 10 application, real TLS (internal-CA certificate), real file permissions for an unprivileged pool account, and a Chromium browser.
 - `tests/installer/WindowsServerSim.ps1` replaces the Windows-only parts: IIS cmdlets, the certificate store, the registry, icacls, robocopy, Task Scheduler and Authenticode.
 
-**48/48 checks passed:**
+**49/49 checks passed (three consecutive runs):**
 
 - **E:** Windows sign-in on a workgroup server is refused, and nothing changes.
 - **D:** a bad host name, storage inside the app folder, self-signed in Production and an unsigned installer are all reported in one pass, and nothing changes.
@@ -128,7 +128,7 @@ The package was installed by `tests/installer/Invoke-VirtualServerInstall.ps1` o
   - health is healthy over HTTPS;
   - the config file is readable by the pool only; the pool cannot write the app folder or read backups;
   - 27/27 verification checks;
-  - first backup and the scheduled-task command both produce a restorable dump;
+  - first backup and the scheduled-task command both produce a restorable dump; two backups in the same second never share a folder;
   - no password appears in any log, console output, backup, tool copy or settings copy.
 - **B:** a re-run changes nothing.
 - **F:** a wrong DBA password gives a clean stop and the site keeps running.
@@ -158,4 +158,6 @@ Bugs that this test found and fixed in scripts that already existed:
 
 - `Backup.ps1 -Db` could never run: the name collides with the `-Debug` alias. It is now `-Database`.
 - The Arabic maintenance page in `02-Deploy-Site.ps1` and `Restore.ps1` would appear garbled under Windows PowerShell 5.1. It is now a UTF-8 file.
-- `03-Verify-Deployment.ps1` counted failures wrongly under strict mode.
+- `03-Verify-Deployment.ps1` counted failures wrongly under strict mode, and its results table did not appear in logs or captured output.
+- `Backup.ps1`: two backups started in the same second (for example the update's backup right after another one) wrote into the same folder and overwrote each other. It now adds `_2`, `_3`, ...
+- The installer now waits for `/health` after starting the site, before it verifies (the first start after an update can take a few seconds).

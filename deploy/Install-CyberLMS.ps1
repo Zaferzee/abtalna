@@ -186,7 +186,7 @@ if ($Update) {
     }
     Step 5 'Copy tools' { New-Item -ItemType Directory -Force -Path $ToolsPath | Out-Null; Copy-Item (Join-Path $PackageDir '*.ps1'), (Join-Path $PackageDir '*.psm1'), (Join-Path $PackageDir 'app_offline.htm') $ToolsPath -Force; Copy-Item (Join-Path $PackageDir 'sql') $ToolsPath -Recurse -Force }
     Step 6 'Start and verify' {
-        Start-SiteAndPool -Site $Site -Pool $Pool
+        Start-SiteAndPool -Site $Site -Pool $Pool; [void](Wait-SiteHealthy $HostName)
         & (Join-Path $PackageDir '03-Verify-Deployment.ps1') -HostName $HostName -StoragePath $StoragePath -LogPath $LogPath -SiteName $Site -PoolName $Pool -AppPath $AppPath -AuthMode $AuthMode
         if ($LASTEXITCODE -ne 0) { Fail "$LASTEXITCODE verification check(s) failed (see the table above)." }
     }
@@ -441,7 +441,7 @@ Step 10 'First start check, first administrator, starter content' {
 
 # ================================================================== 11. start + verify
 Step 11 'Start the site and verify the deployment' {
-    Start-SiteAndPool -Site $Site -Pool $Pool
+    Start-SiteAndPool -Site $Site -Pool $Pool; [void](Wait-SiteHealthy $HostName)
     Start-Sleep -Seconds 2
     & (Join-Path $PackageDir '03-Verify-Deployment.ps1') -HostName $HostName -StoragePath $StoragePath -LogPath $LogPath -SiteName $Site -PoolName $Pool -AppPath $AppPath -AuthMode $AuthMode
     if ($LASTEXITCODE -ne 0) { Fail "$LASTEXITCODE verification check(s) failed (see the table above)." }

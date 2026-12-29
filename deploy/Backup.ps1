@@ -20,6 +20,8 @@ Set-StrictMode -Off   # behave the same whether run directly or from Install-Cyb
 $ErrorActionPreference = 'Stop'
 $stamp = Get-Date -Format 'yyyyMMdd_HHmmss'
 $target = Join-Path $Dest $stamp
+$n = 1; while (Test-Path $target) { $n++; $target = Join-Path $Dest ('{0}_{1}' -f $stamp, $n) }   # never overwrite a backup taken in the same second
+$stamp = Split-Path $target -Leaf
 New-Item -ItemType Directory -Force $target | Out-Null
 Start-Transcript -Path (Join-Path $target 'backup.log') | Out-Null
 try {
@@ -41,7 +43,7 @@ try {
     Get-ChildItem $target -Recurse -File | Where-Object Name -ne 'SHA256SUMS.txt' | Get-FileHash -Algorithm SHA256 | ForEach-Object { "{0}  {1}" -f $_.Hash, $_.Path.Substring($target.Length + 1) } | Set-Content (Join-Path $target 'SHA256SUMS.txt')
     & icacls $target /inheritance:r /grant 'SYSTEM:(OI)(CI)F' /grant 'BUILTIN\Administrators:(OI)(CI)F' | Out-Null
     # 5. retention
-    Get-ChildItem $Dest -Directory | Where-Object { $_.Name -match '^\d{8}_\d{6}(-FAILED)?$' -and $_.LastWriteTime -lt (Get-Date).AddDays(-$KeepDays) } | Remove-Item -Recurse -Force
+    Get-ChildItem $Dest -Directory | Where-Object { $_.Name -match '^\d{8}_\d{6}(_\d+)?(-FAILED)?$' -and $_.LastWriteTime -lt (Get-Date).AddDays(-$KeepDays) } | Remove-Item -Recurse -Force
     Write-Host "BACKUP OK: $target"
 } catch {
     # never leave a folder that looks like a good backup: mark it, keep it for diagnosis (removed by retention later)
