@@ -16,7 +16,8 @@ $pw = Read-Host -AsSecureString "cyberlms_owner password"
 .\Backup.ps1 -Dest E:\Backups\CyberLMS -DbHost dbserver -PgPassword $pw -StoragePath D:\AppData\CyberLMS\Uploads
 ```
 Creates `E:\Backups\CyberLMS\<yyyyMMdd_HHmmss>\` with `cyberlms.dump`, `storage\`, config copies, `SHA256SUMS.txt`, `backup.log`; proves the dump is readable (`pg_restore --list`); restricts the folder to SYSTEM/Administrators; deletes runs older than `-KeepDays` (30).
-Schedule: Task Scheduler, daily 02:00, service account with read access to the folders and the DB password (store it with `ConvertFrom-SecureString`, readable only by that account). Keep 30 daily + 12 monthly copies and copy them **off the server**. Alert on a non-zero exit code.
+Schedule: `Install-CyberLMS.ps1` creates the task **CyberLMS Nightly Backup** (daily, `BackupTime`, runs as SYSTEM) with the read-only role `cyberlms_backup` (`pg_read_all_data`) whose password is kept only in SYSTEM's PostgreSQL password file (`%SystemRoot%\System32\config\systemprofile\AppData\Roaming\postgresql\pgpass.conf`, SYSTEM/Administrators only), and takes a first backup at once. Unattended runs use `-PgPassFile <pgpass.conf>` instead of `-PgPassword`. To schedule it by hand, use the same pattern. Keep 30 daily + 12 monthly copies and copy them **off the server**. Alert on a non-zero exit code. A failed run renames its folder `<stamp>-FAILED` so it is never mistaken for a good backup (retention removes it later).
+The database name parameter is `-Database` (default `cyberlms`); older notes that show `-Db` are wrong: that name collides with the `-Debug` alias and PowerShell rejects it.
 
 ## Restore
 Use the same PostgreSQL major version or newer. On a rebuilt server first install prerequisites, create roles/database (`POSTGRESQL.md` steps 1 and 4) and deploy the application (`DEPLOYMENT.md`); then:

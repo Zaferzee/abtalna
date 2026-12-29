@@ -87,7 +87,13 @@ cd C:\inetpub\cyberlms
 $env:ASPNETCORE_ENVIRONMENT = "Production"
 dotnet CyberLms.Web.dll --install-starter-pack
 # -> Starter content pack v1 installed: 16 content item(s), 96 question(s).
+Restart-WebAppPool CyberLMS     # REQUIRED if the site is already running (see below)
 ```
+> **Recycle the application pool after running this command against a live site.** The running site caches settings in memory
+> (including the starter-pack item metadata that selects the interactive experiences and the administrator reference guide), so
+> until the pool is recycled it keeps showing the items with the standard reader and without the guide. Found in the production
+> simulation on 2026-12-29. `Install-CyberLMS.ps1` avoids this by installing the pack before IIS starts the site. The same
+> applies to `--upgrade-foundation-v2`.
 
 Development:
 

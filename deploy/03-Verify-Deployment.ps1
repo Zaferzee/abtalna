@@ -4,7 +4,9 @@
 #>
 [CmdletBinding()]
 param([Parameter(Mandatory)][string]$HostName, [Parameter(Mandatory)][string]$StoragePath, [Parameter(Mandatory)][string]$LogPath,
-      [string]$SiteName = 'CyberLMS', [string]$PoolName = 'CyberLMS', [string]$AppPath = 'C:\inetpub\cyberlms')
+      [string]$SiteName = 'CyberLMS', [string]$PoolName = 'CyberLMS', [string]$AppPath = 'C:\inetpub\cyberlms',
+      [ValidateSet('Windows','Local','Both')][string]$AuthMode = 'Windows')
+Set-StrictMode -Off   # behave the same whether run directly or from Install-CyberLMS.ps1 (which uses strict mode)
 Import-Module WebAdministration
 $results = New-Object System.Collections.Generic.List[object]
 function Check($name, [scriptblock]$test) {
@@ -19,8 +21,10 @@ Check 'Pool: ApplicationPoolIdentity'                { (Get-ItemProperty $pool).
 Check 'Pool started'                                 { (Get-WebAppPoolState $PoolName).Value -eq 'Started' }
 Check 'Site started'                                 { (Get-WebsiteState $SiteName).Value -eq 'Started' }
 Check 'HTTPS binding with certificate'               { Get-WebBinding -Name $SiteName -Protocol https | Where-Object { $_.certificateHash } }
-Check 'Windows Authentication enabled'               { (Get-WebConfigurationProperty -PSPath 'MACHINE/WEBROOT/APPHOST' -Location $SiteName -Filter 'system.webServer/security/authentication/windowsAuthentication' -Name enabled).Value }
-Check 'Anonymous Authentication disabled'            { -not (Get-WebConfigurationProperty -PSPath 'MACHINE/WEBROOT/APPHOST' -Location $SiteName -Filter 'system.webServer/security/authentication/anonymousAuthentication' -Name enabled).Value }
+$winAuth  = [bool](Get-WebConfigurationProperty -PSPath 'MACHINE/WEBROOT/APPHOST' -Location $SiteName -Filter 'system.webServer/security/authentication/windowsAuthentication' -Name enabled).Value
+$anonAuth = [bool](Get-WebConfigurationProperty -PSPath 'MACHINE/WEBROOT/APPHOST' -Location $SiteName -Filter 'system.webServer/security/authentication/anonymousAuthentication' -Name enabled).Value
+if ($AuthMode -eq 'Local') { Check 'Windows Authentication disabled (Local mode)' { -not $winAuth } } else { Check 'Windows Authentication enabled' { $winAuth } }
+if ($AuthMode -eq 'Windows') { Check 'Anonymous Authentication disabled' { -not $anonAuth } } else { Check "Anonymous Authentication enabled ($AuthMode mode: application sign-in page)" { $anonAuth } }
 Check 'Directory browsing disabled'                  { -not (Get-WebConfigurationProperty -PSPath 'MACHINE/WEBROOT/APPHOST' -Location $SiteName -Filter 'system.webServer/directoryBrowse' -Name enabled).Value }
 Check 'Storage path outside app folder'              { -not $StoragePath.StartsWith($AppPath, [StringComparison]::OrdinalIgnoreCase) }
 Check 'App pool can modify storage'                  { (& icacls $StoragePath) -match [regex]::Escape($acct) -and ((& icacls $StoragePath) -join ' ') -match '\(M\)|\(F\)' }
@@ -44,11 +48,14 @@ try {
     Check 'Arabic RTL page'                              { $r.Content -match 'dir="rtl"' -and $r.Content -match 'lang="ar"' }
 } catch { Check 'HTTPS requests to the site' { throw $_ } }
 try { $a = Invoke-WebRequest -Uri "https://$HostName/appsettings.Production.json" -UseDefaultCredentials -UseBasicParsing -ErrorAction Stop; Check 'Configuration file is NOT downloadable' { $false } }
-catch { Check 'Configuration file is NOT downloadable' { $_.Exception.Response.StatusCode.value__ -in 404,403 } }
-try { $c = Invoke-WebRequest -Uri ("http://$HostName/Account/Login") -UseBasicParsing -MaximumRedirection 0 -ErrorAction Stop; Check 'HTTP redirects to HTTPS' { $false } }
-catch { Check 'HTTP redirects to HTTPS' { $_.Exception.Response.StatusCode.value__ -in 301,302,307,308 } }
+catch { $rp = $_.Exception.PSObject.Properties['Response']; $sc = 0; if ($rp -and $rp.Value) { $sc = [int]$rp.Value.StatusCode }; Check 'Configuration file is NOT downloadable' { $sc -in 404,403 } }
+# Windows PowerShell 5.1 throws on a redirect when -MaximumRedirection is 0; PowerShell 7 returns the 3xx response. Accept both.
+try { $c = Invoke-WebRequest -Uri ("http://$HostName/Account/Login") -UseBasicParsing -MaximumRedirection 0 -ErrorAction Stop; $code = [int]$c.StatusCode; $loc = "$($c.Headers['Location'])" }
+catch { $code = 0; $loc = ''; $rp = $_.Exception.PSObject.Properties['Response']; if ($rp -and $rp.Value) { $code = [int]$rp.Value.StatusCode; try { $loc = "$($rp.Value.Headers['Location'])" } catch { } } }
+Check 'HTTP redirects to HTTPS' { $code -in 301,302,307,308 }
+Check 'Certificate valid for 30+ days' { $cert = Get-WebBinding -Name $SiteName -Protocol https | Select-Object -First 1; $c2 = Get-Item ("Cert:\LocalMachine\My\" + $cert.certificateHash); $c2.NotAfter -gt (Get-Date).AddDays(30) }
 
 $results | Format-Table -AutoSize
-$fail = ($results | Where-Object Result -eq 'FAIL').Count
+$fail = @($results | Where-Object Result -eq 'FAIL').Count
 Write-Host ("{0} checks, {1} FAILED" -f $results.Count, $fail) -ForegroundColor $(if ($fail) { 'Red' } else { 'Green' })
 exit $fail

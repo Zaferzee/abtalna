@@ -1,5 +1,7 @@
 # Deployment guide - Windows Server + IIS + PostgreSQL + Active Directory
 
+> **Recommended path: the unified offline installer.** `Install-CyberLMS.cmd` performs every step of this document in one run (pre-flight, IIS, Hosting Bundle, PostgreSQL, database, certificate, configuration, site, first admin, starter pack, verification, nightly backup) and can be re-run safely. See [OFFLINE_INSTALL.md](OFFLINE_INSTALL.md) and the Arabic requirements document `docs/offline-install/CyberLMS-Offline-Requirements-AR.docx`. The manual steps below remain the reference for what it does and for troubleshooting.
+
 Target: one internal Windows Server (IIS, in-process ASP.NET Core), PostgreSQL 16+, Active Directory domain, HTTPS, Windows Authentication.
 Everything below is scripted in `deploy/` (PowerShell, run as Administrator). **Status:** the application, package, database scripts, backup/restore commands, logging, HTTPS behaviour and failure handling were verified in a Linux/Kestrel + PostgreSQL environment; the IIS, Windows Authentication and Active Directory steps are **NOT TESTED** until you run them (see `PRODUCTION_ACCEPTANCE.md`).
 

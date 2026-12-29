@@ -5,6 +5,7 @@
 After that, administrators are managed inside the application (Admin > Users).
 #>
 [CmdletBinding()] param([Parameter(Mandatory)][string]$Identity, [string]$AppPath = 'C:\inetpub\cyberlms')
+Set-StrictMode -Off   # behave the same whether run directly or from Install-CyberLMS.ps1 (which uses strict mode)
 $ErrorActionPreference = 'Stop'
 if ($Identity -notmatch '^[A-Za-z0-9._-]+\\[A-Za-z0-9._$-]+$') { throw "Use the form DOMAIN\username" }
 Push-Location $AppPath

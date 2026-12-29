@@ -1,5 +1,7 @@
 # Deployment handover - CyberLMS (Arabic MVP) on Windows Server / IIS / PostgreSQL / Active Directory
 
+> **Recommended path: the unified offline installer.** `Install-CyberLMS.cmd` performs every step of this document in one run (pre-flight, IIS, Hosting Bundle, PostgreSQL, database, certificate, configuration, site, first admin, starter pack, verification, nightly backup) and can be re-run safely. See [OFFLINE_INSTALL.md](OFFLINE_INSTALL.md) and the Arabic requirements document `docs/offline-install/CyberLMS-Offline-Requirements-AR.docx`. The manual steps below remain the reference for what it does and for troubleshooting.
+
 Package: build with `deploy/build-package.sh` from the approved commit (baseline `2a0de40`, deployment work in PR #1). Detailed procedures: `DEPLOYMENT.md`, `POSTGRESQL.md`, `ACTIVE_DIRECTORY.md`, `BACKUP_RESTORE.md`, `PRODUCTION_ACCEPTANCE.md`.
 
 ## 1. What must be installed on the server

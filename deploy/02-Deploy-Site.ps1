@@ -15,8 +15,11 @@ param(
     [string]$AppPath  = 'C:\inetpub\cyberlms',
     [string]$SiteName = 'CyberLMS',
     [string]$PoolName = 'CyberLMS',
-    [switch]$Update
+    [ValidateSet('Windows','Local','Both')][string]$AuthMode = 'Windows',   # must match Authentication:Mode in appsettings.Production.json
+    [switch]$Update,
+    [switch]$SkipStart                                                     # configure everything but leave the site and pool stopped (used by Install-CyberLMS.ps1)
 )
+Set-StrictMode -Off   # behave the same whether run directly or from Install-CyberLMS.ps1 (which uses strict mode)
 $ErrorActionPreference = 'Stop'
 Import-Module WebAdministration
 if (-not (Test-Path (Join-Path $PackageDir 'app\CyberLms.Web.dll'))) { throw "Package not found: $PackageDir\app\CyberLms.Web.dll" }
@@ -40,7 +43,9 @@ Set-ItemProperty "IIS:\AppPools\$PoolName" -Name recycling.periodicRestart.time 
 # 3. take the site offline during an update
 $offline = Join-Path $AppPath 'app_offline.htm'
 if ($Update -and (Test-Path (Join-Path $AppPath 'CyberLms.Web.dll'))) {
-    '<html dir="rtl" lang="ar"><meta charset="utf-8"><body style="font-family:Tahoma"><h2>النظام قيد التحديث</h2><p>يرجى المحاولة بعد دقائق.</p></body></html>' | Set-Content -Encoding UTF8 $offline
+    # Arabic maintenance page shipped as a UTF-8 file (this script stays ASCII so Windows PowerShell 5.1 reads it correctly)
+    $page = Join-Path $PSScriptRoot 'app_offline.htm'
+    if (Test-Path $page) { Copy-Item $page $offline -Force } else { Set-Content -Path $offline -Value '<html><body><h2>Maintenance - please try again in a few minutes.</h2></body></html>' -Encoding ASCII }
     Start-Sleep -Seconds 3
 }
 
@@ -73,18 +78,27 @@ $binding.AddSslCertificate($CertThumbprint, 'My')
 # Optional plain-HTTP binding so that http://host redirects to https (the application issues the redirect + HSTS)
 if (-not (Get-WebBinding -Name $SiteName -Protocol http -ErrorAction SilentlyContinue)) { New-WebBinding -Name $SiteName -Protocol http -Port 80 -HostHeader $HostName }
 
-# 7. authentication: Windows Authentication ON (Negotiate first, then NTLM), Anonymous OFF, for this site only
+# 7. authentication for this site only:
+#    Windows : Windows Authentication ON (Negotiate first, then NTLM), Anonymous OFF  (every request carries a domain identity)
+#    Local   : Windows Authentication OFF, Anonymous ON                                (the application's own sign-in page)
+#    Both    : Windows Authentication ON and Anonymous ON                              (local sign-in page + "sign in with Windows")
 $loc = $SiteName
-Set-WebConfigurationProperty -PSPath 'MACHINE/WEBROOT/APPHOST' -Location $loc -Filter 'system.webServer/security/authentication/anonymousAuthentication' -Name enabled -Value $false
-Set-WebConfigurationProperty -PSPath 'MACHINE/WEBROOT/APPHOST' -Location $loc -Filter 'system.webServer/security/authentication/windowsAuthentication' -Name enabled -Value $true
+Set-WebConfigurationProperty -PSPath 'MACHINE/WEBROOT/APPHOST' -Location $loc -Filter 'system.webServer/security/authentication/anonymousAuthentication' -Name enabled -Value ($AuthMode -ne 'Windows')
+Set-WebConfigurationProperty -PSPath 'MACHINE/WEBROOT/APPHOST' -Location $loc -Filter 'system.webServer/security/authentication/windowsAuthentication' -Name enabled -Value ($AuthMode -ne 'Local')
 Set-WebConfigurationProperty -PSPath 'MACHINE/WEBROOT/APPHOST' -Location $loc -Filter 'system.webServer/security/authentication/windowsAuthentication' -Name useKernelMode -Value $true
 Clear-WebConfiguration -PSPath 'MACHINE/WEBROOT/APPHOST' -Location $loc -Filter 'system.webServer/security/authentication/windowsAuthentication/providers'
 Add-WebConfiguration  -PSPath 'MACHINE/WEBROOT/APPHOST' -Location $loc -Filter 'system.webServer/security/authentication/windowsAuthentication/providers' -Value @{ value = 'Negotiate' }
 Add-WebConfiguration  -PSPath 'MACHINE/WEBROOT/APPHOST' -Location $loc -Filter 'system.webServer/security/authentication/windowsAuthentication/providers' -Value @{ value = 'NTLM' }
 Set-WebConfigurationProperty -PSPath 'MACHINE/WEBROOT/APPHOST' -Location $loc -Filter 'system.webServer/directoryBrowse' -Name enabled -Value $false
 
-# 8. bring the site back
+# 8. bring the site back (or leave it stopped for the installer's initialization step)
 if (Test-Path $offline) { Remove-Item $offline -Force }
-Restart-WebAppPool -Name $PoolName
+if ($SkipStart) {
+    if ((Get-WebsiteState -Name $SiteName).Value -ne 'Stopped') { Stop-Website -Name $SiteName }
+    if ((Get-WebAppPoolState -Name $PoolName).Value -ne 'Stopped') { Stop-WebAppPool -Name $PoolName }
+    Write-Host "Configured (site and pool left stopped)."
+    return
+}
+if ((Get-WebAppPoolState -Name $PoolName).Value -eq 'Started') { Restart-WebAppPool -Name $PoolName } else { Start-WebAppPool -Name $PoolName }
 Start-Website -Name $SiteName
 Write-Host "Deployed. Next: edit $keep if this is a new install, apply the database scripts (docs\POSTGRESQL.md), then run 03-Verify-Deployment.ps1."
